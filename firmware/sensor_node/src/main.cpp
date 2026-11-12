@@ -8,6 +8,7 @@
 #include "ADXL355Sensor.h"
 #include "features.h"
 #include "smooth.h"
+#include "time_sync.h"
 
 /**
  * @file main.cpp
@@ -60,9 +61,8 @@ static uint32_t next_heartbeat_ms = 0;
 static int8_t hist[3] = {-1, -1, -1};
 static int smoothed_state = 0;
 
-// Clock Synchronisation State
-static int64_t clock_offset_us = 0;
-static bool is_synchronized = false;
+// Clock Synchronisation Engine
+static TimeSyncEngine syncEngine;
 static uint32_t last_sync_ms = 0;
 
 void on_beacon_received(const uint8_t *mac, const uint8_t *incoming_data, int len) {
@@ -72,18 +72,16 @@ void on_beacon_received(const uint8_t *mac, const uint8_t *incoming_data, int le
     if (!shm_verify_packet(pkt, (size_t)len)) return;
 
     if (pkt->header.msg_type == MSG_SYNC_BEACON) {
-        uint64_t local_now_us = (uint64_t)micros();
-        uint64_t master_time_us = pkt->payload.sync.master_time_us;
+        int64_t local_now_us = (int64_t)micros();
+        int64_t master_time_us = (int64_t)pkt->payload.sync.master_time_us;
         
-        // Calculate offset: master - local
-        clock_offset_us = (int64_t)master_time_us - (int64_t)local_now_us;
-        is_synchronized = true;
+        syncEngine.add_sync_point(local_now_us, master_time_us);
         last_sync_ms = millis();
     }
 }
 
 uint64_t get_synchronized_time_us() {
-    return (uint64_t)((int64_t)micros() + clock_offset_us);
+    return syncEngine.to_global_time_us((uint64_t)micros());
 }
 
 void send_registration() {
@@ -124,7 +122,7 @@ void send_heartbeat() {
     pkt.payload.heartbeat.free_heap_bytes = esp_get_free_heap_size();
     pkt.payload.heartbeat.temperature_c_x10 = (int16_t)(sensor.readTemperature() * 10.0f);
     pkt.payload.heartbeat.current_state = (uint8_t)smoothed_state;
-    pkt.payload.heartbeat.sync_quality = is_synchronized ? 100 : 0;
+    pkt.payload.heartbeat.sync_quality = syncEngine.is_synced() ? 100 : 0;
     pkt.payload.heartbeat.rssi = 0;
 
     shm_prepare_packet(&pkt);
@@ -247,3 +245,4 @@ void loop() {
         }
     }
 }
+

@@ -100,3 +100,4 @@ def run_simulation(num_windows=50):
 
 if __name__ == "__main__":
     run_simulation()
+
