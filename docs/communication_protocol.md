@@ -76,3 +76,4 @@ Transmitted every 1.28 seconds upon window calculation:
 2. **Missing Packet Tracking:** The coordinator monitors `seq_num` gaps to calculate Packet Delivery Ratio (PDR) per node.
 3. **Heartbeat Timeout:** If a node fails to report for $> 6.0\text{ s}$, the Coordinator flags an alert (`node_timeout`) rather than silently assuming the building is safe.
 4. **Local Fallback:** If the wireless link drops completely, sensor nodes continue 100 Hz sampling, local Decision Tree classification, and local UART CSV output.
+

@@ -136,3 +136,4 @@ static inline bool shm_verify_packet(const SHMPacket *pkt, size_t received_len) 
     uint16_t calculated = shm_crc16((const uint8_t*)pkt, sizeof(SHMHeader) + pkt->header.payload_len);
     return (calculated == pkt->crc16);
 }
+
