@@ -6,6 +6,8 @@
 #include <unity.h>
 #include "features.h"
 #include "smooth.h"
+#include "SensorInterface.h"
+#include "SimulatedSensor.h"
 
 struct Rec {
     int16_t az[128];
@@ -80,9 +82,37 @@ void test_smooth(void) {
     TEST_ASSERT_EQUAL_INT(0, bad);
 }
 
+void test_sensor_interface(void) {
+    SimulatedSensor sensor(20.0f, 5.0f, 0.05f);
+    TEST_ASSERT_TRUE(sensor.begin());
+    TEST_ASSERT_TRUE(sensor.testConnection());
+    TEST_ASSERT_TRUE(sensor.configure());
+    TEST_ASSERT_EQUAL_STRING("Simulated Sensor Feeder", sensor.getName());
+    TEST_ASSERT_EQUAL_INT(SENSOR_TYPE_SIMULATED, (int)sensor.getType());
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 20.0f, sensor.getNoiseDensityUG());
+    TEST_ASSERT_TRUE(sensor.hasGyroscope());
+    TEST_ASSERT_FLOAT_WITHIN(0.1f, 24.5f, sensor.readTemperature());
+
+    SensorDataRaw raw;
+    TEST_ASSERT_TRUE(sensor.readRaw(raw));
+    // At sample 0, sin(0) = 0 -> az should be approximately 1.0g = 16384 counts
+    TEST_ASSERT_INT_WITHIN(100, 16384, (int)raw.az);
+
+    SensorDataScaled scaled;
+    TEST_ASSERT_TRUE(sensor.readScaled(scaled));
+    TEST_ASSERT_FLOAT_WITHIN(0.02f, 1.0f, scaled.az_g);
+
+    // Test disconnection
+    sensor.setConnected(false);
+    TEST_ASSERT_FALSE(sensor.testConnection());
+    TEST_ASSERT_FALSE(sensor.readRaw(raw));
+    TEST_ASSERT_FALSE(sensor.readScaled(scaled));
+}
+
 int main(int, char **) {
     UNITY_BEGIN();
     RUN_TEST(test_all_windows);
     RUN_TEST(test_smooth);
+    RUN_TEST(test_sensor_interface);
     return UNITY_END();
 }
