@@ -1,0 +1,68 @@
+{
+  "comparison": {
+    "MPU6050 (Consumer IMU)": {
+      "dc_offset_g": 0.999944,
+      "std_dev_g": 0.002827,
+      "rms_noise_g": 0.002826,
+      "ptp_noise_g": 0.020081,
+      "noise_density_ug_sqrthz": 399.72,
+      "effective_bandwidth_hz": 50.0,
+      "adc_bits": 16,
+      "lsb_resolution_ug": 61.04,
+      "theoretical_sigma_g": 0.002828,
+      "thermal_drift_mg_per_c": 1.5,
+      "cost_inr_approx": 180
+    },
+    "ADXL345 (Budget MEMS)": {
+      "dc_offset_g": 1.0,
+      "std_dev_g": 0.00251,
+      "rms_noise_g": 0.00251,
+      "ptp_noise_g": 0.020508,
+      "noise_density_ug_sqrthz": 354.91,
+      "effective_bandwidth_hz": 50.0,
+      "adc_bits": 13,
+      "lsb_resolution_ug": 488.28,
+      "theoretical_sigma_g": 0.002475,
+      "thermal_drift_mg_per_c": 1.0,
+      "cost_inr_approx": 220
+    },
+    "ADXL355 (Precision Seismic MEMS)": {
+      "dc_offset_g": 0.999999,
+      "std_dev_g": 0.000141,
+      "rms_noise_g": 0.000141,
+      "ptp_noise_g": 0.001137,
+      "noise_density_ug_sqrthz": 19.99,
+      "effective_bandwidth_hz": 50.0,
+      "adc_bits": 20,
+      "lsb_resolution_ug": 3.91,
+      "theoretical_sigma_g": 0.000141,
+      "thermal_drift_mg_per_c": 0.15,
+      "cost_inr_approx": 5500
+    },
+    "IIS3DWB (Industrial Wideband)": {
+      "dc_offset_g": 1.000026,
+      "std_dev_g": 0.000534,
+      "rms_noise_g": 0.000533,
+      "ptp_noise_g": 0.003662,
+      "noise_density_ug_sqrthz": 75.44,
+      "effective_bandwidth_hz": 50.0,
+      "adc_bits": 16,
+      "lsb_resolution_ug": 61.04,
+      "theoretical_sigma_g": 0.00053,
+      "thermal_drift_mg_per_c": 0.4,
+      "cost_inr_approx": 1500
+    }
+  },
+  "calibration_example": {
+    "bias": {
+      "x": 0.019999999999999962,
+      "y": 0.007500000000000007,
+      "z": 0.030000000000000027
+    },
+    "scale": {
+      "x": 1.005,
+      "y": 1.0025,
+      "z": 1.0
+    }
+  }
+}
