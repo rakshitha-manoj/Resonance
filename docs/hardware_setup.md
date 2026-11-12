@@ -65,3 +65,4 @@ To remove DC zero-g offset drift before deploying multi-node modal analysis:
 5. Compute offset $b_i$ and scale factor $S_i$ using:
    $$b_i = \frac{A_{+1g} + A_{-1g}}{2}, \quad S_i = \frac{A_{+1g} - A_{-1g}}{2}$$
 6. Write calibration parameters into the node configuration.
+

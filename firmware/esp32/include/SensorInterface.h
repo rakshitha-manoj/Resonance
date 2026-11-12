@@ -96,3 +96,4 @@ public:
      */
     virtual bool hasGyroscope() const = 0;
 };
+
