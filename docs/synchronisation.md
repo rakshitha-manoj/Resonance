@@ -42,3 +42,4 @@ Tested in [`tests/test_time_synchronisation.py`](file:///E:/SPD%20Project/tests/
 * **Nodes Tested:** 3 nodes with synthetic crystal drift ($+25\text{ ppm}, -18\text{ ppm}, +8\text{ ppm}$) and RF jitter ($\pm 40\ \mu\text{s}$).
 * **Max Inter-Node Alignment Error:** **$37.10\ \mu\text{s}$** (Target: $< 1,000\ \mu\text{s}$).
 * **Max Modal Phase Error at 10 Hz:** **$0.134^\circ$** (Target: $< 2.0^\circ$).
+
