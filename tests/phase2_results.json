@@ -1,0 +1,132 @@
+{
+  "scenario_1_ambient": {
+    "passed": true,
+    "decisions": [
+      "AMBIENT",
+      "AMBIENT",
+      "AMBIENT",
+      "AMBIENT",
+      "AMBIENT",
+      "AMBIENT",
+      "AMBIENT",
+      "AMBIENT",
+      "AMBIENT",
+      "AMBIENT"
+    ]
+  },
+  "scenario_2_local_slave1": {
+    "passed": true,
+    "last_decision": [
+      "LOCAL",
+      1
+    ]
+  },
+  "scenario_3_local_slave2": {
+    "passed": true,
+    "last_decision": [
+      "LOCAL",
+      2
+    ]
+  },
+  "scenario_4_building_wide": {
+    "passed": true,
+    "last_decision": "BUILDING"
+  },
+  "scenario_5_transient_spike": {
+    "passed": true,
+    "spike_output": "AMBIENT"
+  },
+  "scenario_6_persistent": {
+    "passed": true,
+    "latched_decision": "LOCAL"
+  },
+  "scenario_7_slave1_disconnect": {
+    "passed": true,
+    "slave1_dead": true,
+    "degraded_node": 2
+  },
+  "scenario_8_slave2_disconnect": {
+    "passed": true,
+    "slave2_dead": true,
+    "degraded_node": 1
+  },
+  "scenario_9_both_disconnect": {
+    "passed": true,
+    "class": "NO_DATA"
+  },
+  "scenario_10_reconnect_sync": {
+    "passed": true,
+    "alive": [
+      true,
+      true
+    ],
+    "degraded": 0
+  },
+  "scenario_11_packet_loss": {
+    "passed": true,
+    "stats": {
+      "loss_5pct": {
+        "polls": [
+          70,
+          70
+        ],
+        "retries": [
+          7,
+          6
+        ],
+        "reports_rx": [
+          70,
+          69
+        ]
+      },
+      "loss_10pct": {
+        "polls": [
+          70,
+          70
+        ],
+        "retries": [
+          8,
+          9
+        ],
+        "reports_rx": [
+          68,
+          69
+        ]
+      },
+      "loss_20pct": {
+        "polls": [
+          70,
+          70
+        ],
+        "retries": [
+          35,
+          30
+        ],
+        "reports_rx": [
+          58,
+          60
+        ]
+      }
+    }
+  },
+  "scenario_12_master_restart": {
+    "passed": true,
+    "old_epoch": "0xcafe0001",
+    "new_epoch": "0xdeadbeef"
+  },
+  "scenario_13_crc_corruption": {
+    "passed": true,
+    "rejected_count": 10
+  },
+  "scenario_14_sensor_saturation": {
+    "passed": true,
+    "raw_pred": 2,
+    "fused": "BUILDING"
+  },
+  "protocol_checks": {
+    "duplicate_detection": true,
+    "stale_epoch_rejection": true,
+    "sequence_rollover": true,
+    "anti_ghost_protection": true
+  }
+}
