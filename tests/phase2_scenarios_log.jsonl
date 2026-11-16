@@ -1,0 +1,30 @@
+{"scenario": 1, "sf": 20, "decision": "AMBIENT", "r1": 1.0, "r2": 1.0}
+{"scenario": 1, "sf": 21, "decision": "AMBIENT", "r1": 1.0, "r2": 1.0}
+{"scenario": 1, "sf": 22, "decision": "AMBIENT", "r1": 1.0, "r2": 1.0}
+{"scenario": 1, "sf": 23, "decision": "AMBIENT", "r1": 1.0, "r2": 1.0}
+{"scenario": 1, "sf": 24, "decision": "AMBIENT", "r1": 1.0, "r2": 1.0}
+{"scenario": 1, "sf": 25, "decision": "AMBIENT", "r1": 1.0, "r2": 1.0}
+{"scenario": 1, "sf": 26, "decision": "AMBIENT", "r1": 1.0, "r2": 1.0}
+{"scenario": 1, "sf": 27, "decision": "AMBIENT", "r1": 1.0, "r2": 1.0}
+{"scenario": 1, "sf": 28, "decision": "AMBIENT", "r1": 1.0, "r2": 1.0}
+{"scenario": 1, "sf": 29, "decision": "AMBIENT", "r1": 1.0, "r2": 1.0}
+{"scenario": 2, "sf": 30, "decision": "AMBIENT", "slave": 0, "r1": 4.2, "r2": 1.0}
+{"scenario": 2, "sf": 31, "decision": "LOCAL", "slave": 1, "r1": 4.2, "r2": 1.0}
+{"scenario": 2, "sf": 32, "decision": "LOCAL", "slave": 1, "r1": 4.2, "r2": 1.0}
+{"scenario": 2, "sf": 33, "decision": "LOCAL", "slave": 1, "r1": 4.2, "r2": 1.0}
+{"scenario": 2, "sf": 34, "decision": "LOCAL", "slave": 1, "r1": 4.2, "r2": 1.0}
+{"scenario": 2, "sf": 35, "decision": "LOCAL", "slave": 1, "r1": 4.2, "r2": 1.0}
+{"scenario": 3, "sf": 39, "decision": "AMBIENT", "slave": 0, "r1": 1.0, "r2": 4.5}
+{"scenario": 3, "sf": 40, "decision": "LOCAL", "slave": 2, "r1": 1.0, "r2": 4.5}
+{"scenario": 3, "sf": 41, "decision": "LOCAL", "slave": 2, "r1": 1.0, "r2": 4.5}
+{"scenario": 3, "sf": 42, "decision": "LOCAL", "slave": 2, "r1": 1.0, "r2": 4.5}
+{"scenario": 3, "sf": 43, "decision": "LOCAL", "slave": 2, "r1": 1.0, "r2": 4.5}
+{"scenario": 3, "sf": 44, "decision": "LOCAL", "slave": 2, "r1": 1.0, "r2": 4.5}
+{"scenario": 4, "sf": 48, "decision": "AMBIENT", "r1": 3.8, "r2": 3.8}
+{"scenario": 4, "sf": 49, "decision": "BUILDING", "r1": 3.8, "r2": 3.8}
+{"scenario": 4, "sf": 50, "decision": "BUILDING", "r1": 3.8, "r2": 3.8}
+{"scenario": 4, "sf": 51, "decision": "BUILDING", "r1": 3.8, "r2": 3.8}
+{"scenario": 4, "sf": 52, "decision": "BUILDING", "r1": 3.8, "r2": 3.8}
+{"scenario": 4, "sf": 53, "decision": "BUILDING", "r1": 3.8, "r2": 3.8}
+{"scenario": 5, "sf": 57, "note": "spike", "decision": "AMBIENT"}
+{"scenario": 5, "sf": 58, "note": "post-spike", "decision": "AMBIENT"}
