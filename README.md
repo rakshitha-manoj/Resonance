@@ -5,6 +5,8 @@ Structural health monitoring with IoT and TinyML. Two ESP32 + MPU6050 sensor nod
 **Status: the simulation stage is complete; hardware bring-up is pending.** Every result is from the project's building simulator, a PC test harness or the Wokwi emulator. **Nothing has been measured on real boards or structures.**
 
 > **New to the project? Read [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md)**: the whole project in one document, from the problem to the results, in plain language.
+>
+> **Building the hardware prototype? See [docs/prototype_build.md](docs/prototype_build.md)**: a 3-storey plywood + aluminium model, wiring, firmware (`master_proto`) and the demo.
 
 > **Start here: [PROJECT_GUIDE.md](PROJECT_GUIDE.md)** (one-minute summary, architecture, repository map, setup, every run command, demo-day checklist and script, troubleshooting, honest limitations, glossary).
 
