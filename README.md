@@ -8,6 +8,8 @@ Structural health monitoring with IoT and TinyML. Two ESP32 + MPU6050 sensor nod
 >
 > **Building the hardware prototype? See [docs/prototype_build.md](docs/prototype_build.md)**: a 3-storey plywood + aluminium model, wiring, firmware (`master_proto`) and the demo.
 
+> **Have 3 ESP32 boards but no accelerometers? See [docs/prototype_no_sensor.md](docs/prototype_no_sensor.md)**: real boards and radio, simulated vibration.
+>
 > **Start here: [PROJECT_GUIDE.md](PROJECT_GUIDE.md)** (one-minute summary, architecture, repository map, setup, every run command, demo-day checklist and script, troubleshooting, honest limitations, glossary).
 
 ## Documents
