@@ -9,6 +9,7 @@
 #include <vector>
 #include <unity.h>
 #include "demo_traces.h"
+#include "sim_sensor.h"
 #include "virtual_net.h"
 #include "fusion.h"
 #include "fusion_json.h"
@@ -25,12 +26,13 @@ public:
     uint64_t per_get_us = 0;   // artificial host compute time of ONE window (the host is blocked that long in get(), see Rig::run_until)
     uint64_t stall_us = 0;
     uint32_t gets = 0;
+    // BOOT-button shakes (include/sim_sensor.h): superframes [from, to) per slave; empty by default
+    uint32_t shake_from[2] = {0, 0}, shake_to[2] = {0, 0};
     void get(uint8_t slave, uint32_t sf, int16_t *az, int16_t *gx) override {
         stall_us += per_get_us;
         gets++;
-        const int16_t *p = DEMO_TRACE[slave - 1][sf % DEMO_N_WINDOWS];  // the demo loops
-        memcpy(az, p, 128 * sizeof(int16_t));
-        memcpy(gx, p + 128, 128 * sizeof(int16_t));
+        bool shake = sf >= shake_from[slave - 1] && sf < shake_to[slave - 1];
+        for (uint32_t i = 0; i < 128; i++) sim::sample(slave, sf, i, shake, &az[i], &gx[i]);  // what a SIM_SENSOR board samples; the demo loops
     }
 };
 
@@ -231,6 +233,41 @@ void test_cloud_demo_log_for_validator() {
     fclose(fp);
 }
 
+// SIM_SENSOR boards: holding BOOT for 3 superframes raises an event, and a 20 s hold never raises a false DAMAGE alarm.
+static size_t count_lines(const std::vector<std::string> &v, const char *a, const char *b = "") {
+    size_t n = 0;
+    for (size_t i = 0; i < v.size(); i++)
+        if (v[i].find(a) != std::string::npos && v[i].find(b) != std::string::npos) n++;
+    return n;
+}
+
+void test_sim_button_one_board_is_local_both_are_building() {
+    for (int both = 0; both < 2; both++) {
+        Rig r;   // superframes 98..120 of the trace are quiet and after commissioning
+        for (int s = 0; s <= both; s++) { r.src.shake_from[s] = 104; r.src.shake_to[s] = 107; }
+        r.run_until(1000000ull + 119ull * SUPERFRAME_US);
+        TEST_ASSERT_EQUAL(1, count_lines(r.sink.events, "\"type\":\"begin\""));
+        TEST_ASSERT_EQUAL(1, count_lines(r.sink.events, "\"type\":\"begin\"", both ? "BUILDING" : "LOCAL"));
+        TEST_ASSERT_EQUAL(0, count_lines(r.sink.events, "\"type\":\"damage\""));
+    }
+}
+
+void test_sim_button_long_hold_is_not_damage() {
+    Rig r;
+    for (int s = 0; s < 2; s++) { r.src.shake_from[s] = 130; r.src.shake_to[s] = 145; }   // 21 s
+    r.run_until(1000000ull + 191ull * SUPERFRAME_US);                                      // the trace's damage starts at 192
+    TEST_ASSERT_EQUAL(0, count_lines(r.sink.events, "\"type\":\"damage\""));
+}
+
+void test_sim_extremes_clip() {
+    int16_t az, gx;
+    TEST_ASSERT_EQUAL(32767, sim::clip16(40000.0f));
+    TEST_ASSERT_EQUAL(-32768, sim::clip16(-40000.0f));
+    sim::sample(2, DEMO_N_WINDOWS + 3, 7, false, &az, &gx);   // wraps
+    TEST_ASSERT_EQUAL(DEMO_TRACE[1][3][7], az);
+    TEST_ASSERT_EQUAL(DEMO_TRACE[1][3][128 + 7], gx);
+}
+
 int main(int, char **) {
     UNITY_BEGIN();
     RUN_TEST(test_header_matches_trace_file);
@@ -239,5 +276,8 @@ int main(int, char **) {
     RUN_TEST(test_slow_window_computation_does_not_delay_polls);
     RUN_TEST(test_demo_trace_loops_and_keeps_producing);
     RUN_TEST(test_cloud_demo_log_for_validator);
+    RUN_TEST(test_sim_button_one_board_is_local_both_are_building);
+    RUN_TEST(test_sim_button_long_hold_is_not_damage);
+    RUN_TEST(test_sim_extremes_clip);
     return UNITY_END();
 }
