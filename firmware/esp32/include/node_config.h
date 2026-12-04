@@ -88,6 +88,12 @@ static_assert(NODE_ID == 1 || NODE_ID == 2, "slave ids are 1 and 2");
 #endif
 #define ANN_ENABLED (ANN_LED_HEARTBEAT_PIN >= 0 || ANN_LED_EVENT_PIN >= 0 || ANN_LED_DAMAGE_PIN >= 0 || ANN_BUZZER_PIN >= 0)
 
+// Slave with -DSIM_SENSOR only (include/sim_sensor.h): button that injects a shake while held. GPIO 0 = the DevKit's BOOT button.
+// -1 = off. Never hold BOOT while the board powers up or resets: the chip then enters flash-download mode.
+#ifndef SIM_BUTTON_PIN
+#define SIM_BUTTON_PIN 0
+#endif
+
 // Slave only: back-to-back windows taken by the 'n' noise-estimate command.
 #ifndef NOISE_WINDOWS
 #define NOISE_WINDOWS 30
