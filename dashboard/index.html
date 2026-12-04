@@ -983,7 +983,10 @@ function parseLine(line,live){
         T_ae:isNum(o.T_ae)?o.T_ae:null,gate:isNum(o.gate)?o.gate:null,dmg_delta:isNum(o.dmg_delta)?o.dmg_delta:null,dmg_p:isCount(o.dmg_p)?o.dmg_p:null,
         debounce:isCount(o.debounce)?o.debounce:null};
       if(o.schema<1||o.schema>SCHEMA_MAX) warn("schema","Log schema is "+o.schema+" but this dashboard understands schemas 1 to 3. Values may be wrong or missing.");
-      $("simFlag").hidden=!(S.meta.source==="netsim");
+      var sf=$("simFlag"), sens=S.meta.source==="sim_sensor";
+      if(sf.defText===undefined) sf.defText=sf.textContent;
+      sf.textContent=sens?"SIMULATED VIBRATION – real ESP32 boards, radio and on-chip analysis, but the sensor boards have no accelerometer: they replay simulated building vibration stored in flash. The demo scenario is curated: its events are hand-picked and scripted.":sf.defText;
+      sf.hidden=!(S.meta.source==="netsim"||sens);
       if(live) S.raw.push(line);
       return "meta";
     }
@@ -1981,7 +1984,7 @@ function renderCounters(k,now){
   $("counters").innerHTML=
     st(l1,"Local events, "+esc(labFull(1)))+st(l2,"Local events, "+esc(labFull(2)))+st(bb,"Building-wide events")+st(tot,"All events")+
     st(since,"Time since last event",true)+
-    st(rate,(S.demo||(S.meta&&(S.meta.source==="netsim"||S.meta.source==="wokwi_demo")))?"Events per hour of monitoring (after calibration). The events in this demo are scripted shaking, so this is not a false-alarm rate.":"Events per hour of monitoring (after calibration). If nothing was really shaking the model, each one is a false alarm.",true)+
+    st(rate,(S.demo||(S.meta&&(S.meta.source==="netsim"||S.meta.source==="wokwi_demo"||S.meta.source==="sim_sensor")))?"Events per hour of monitoring (after calibration). The events in this demo are scripted shaking, so this is not a false-alarm rate.":"Events per hour of monitoring (after calibration). If nothing was really shaking the model, each one is a false alarm.",true)+
     st(mon?fmtDur(mon):'<span class="na">0</span>',"Monitoring time since calibration finished",true)+
     st(e&&e.events!==null?e.events:'<span class="na">n/a</span>',"Master's own event counter (begin + change lines)",true);
 }
