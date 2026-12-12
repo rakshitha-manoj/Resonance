@@ -86,6 +86,9 @@ static_assert(NODE_ID == 1 || NODE_ID == 2, "slave ids are 1 and 2");
 #ifndef ANN_BUZZER_PIN
 #define ANN_BUZZER_PIN -1          // passive buzzer: event chirp, DAMAGE alarm, 30 s reminder, clear tone
 #endif
+#ifndef ANN_HEARTBEAT_SHOWS_EVENT
+#define ANN_HEARTBEAT_SHOWS_EVENT 0  // 1: the heartbeat LED shows everything (Outputs::combined): solid during an event, fast blink on DAMAGE
+#endif
 #define ANN_ENABLED (ANN_LED_HEARTBEAT_PIN >= 0 || ANN_LED_EVENT_PIN >= 0 || ANN_LED_DAMAGE_PIN >= 0 || ANN_BUZZER_PIN >= 0)
 
 // Slave with -DSIM_SENSOR only (include/sim_sensor.h): button that injects a shake while held. GPIO 0 = the DevKit's BOOT button.

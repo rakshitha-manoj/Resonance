@@ -12,6 +12,8 @@
 //                   DAMAGE active   -> one 150 ms reminder beep at 3 kHz every REMIND_MS
 //                   DAMAGE END      -> one 400 ms tone at 800 Hz
 //   A newer pattern replaces one still playing; the DAMAGE BEGIN pattern cannot be cut short by an event chirp.
+//   combined      : everything on ONE LED, for a board with only its on-board LED (ANN_HEARTBEAT_SHOWS_EVENT):
+//                   DAMAGE active -> blinks at 2.5 Hz; else event -> solid on; else the heartbeat pulse.
 #include <stdint.h>
 
 namespace ann {
@@ -40,6 +42,7 @@ static const Pattern P_CLEAR = {S_CLEAR, 1, 2};
 
 struct Outputs {
     bool heartbeat = false, event = false, damage = false;
+    bool combined = false;  // one-LED summary: DAMAGE blink > event solid > heartbeat pulse
     uint16_t tone_hz = 0;   // 0 = buzzer off
 };
 
@@ -79,6 +82,7 @@ public:
                 play(P_REMIND, now_ms);
             }
         }
+        o.combined = dmg_ ? (((now_ms - dmg_since_) / BLINK_HALF_MS) % 2) == 0 : event_ ? true : hb_on_;
         o.tone_hz = tone(now_ms);
         return o;
     }

@@ -157,7 +157,7 @@ static void ann_setup() {
 }
 static void ann_apply() {
     ann::Outputs o = g_ann.service(millis());
-    if (ANN_LED_HEARTBEAT_PIN >= 0) digitalWrite(ANN_LED_HEARTBEAT_PIN, o.heartbeat ? HIGH : LOW);
+    if (ANN_LED_HEARTBEAT_PIN >= 0) digitalWrite(ANN_LED_HEARTBEAT_PIN, (ANN_HEARTBEAT_SHOWS_EVENT ? o.combined : o.heartbeat) ? HIGH : LOW);
     if (ANN_LED_EVENT_PIN >= 0) digitalWrite(ANN_LED_EVENT_PIN, o.event ? HIGH : LOW);
     if (ANN_LED_DAMAGE_PIN >= 0) digitalWrite(ANN_LED_DAMAGE_PIN, o.damage ? HIGH : LOW);
 #if ANN_BUZZER_PIN >= 0
@@ -309,8 +309,9 @@ void setup() {
 #endif
 #if ANN_ENABLED
     ann_setup();
-    Serial.printf("annunciator: heartbeat=%d event=%d damage=%d buzzer=%d\r\n", ANN_LED_HEARTBEAT_PIN, ANN_LED_EVENT_PIN,
-                  ANN_LED_DAMAGE_PIN, ANN_BUZZER_PIN);
+    Serial.printf("annunciator: heartbeat=%d event=%d damage=%d buzzer=%d%s\r\n", ANN_LED_HEARTBEAT_PIN, ANN_LED_EVENT_PIN,
+                  ANN_LED_DAMAGE_PIN, ANN_BUZZER_PIN,
+                  ANN_HEARTBEAT_SHOWS_EVENT ? " (heartbeat LED also shows events: solid = vibration event, fast blink = DAMAGE)" : "");
 #endif
 #ifdef HAVE_RADIO
     if (!g_radio.begin()) {
