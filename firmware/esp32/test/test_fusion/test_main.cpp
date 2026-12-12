@@ -1693,6 +1693,133 @@ static void test_parity_vectors() {
     TEST_ASSERT_TRUE(total_dec > 1000);
 }
 
+// ------------------------------------------------------------------ single-sensor mode (Config::single)
+static Config cfg_single(uint8_t slave) {
+    Config c = cfgf(6.0f);   // rule f, T_b 3, k 1, comm_n 3
+    c.single = slave;
+    return c;
+}
+
+// One superframe as the master runs it with one sensor board: polling starts, the used slave reports (if rep), the master goes on
+// polling the missing slave (advance with polling still active, the case that once looked like a master restart), then polling ends.
+// `report` sends the used slave's report; `other` (if set) is called first: a report from the other slave.
+template <class R, class F, class G> static void sf_master(R &r, bool rep, F report, G other) {
+    r.f.advance(r.sf, true, r.t() - 100000);
+    other();
+    if (rep) report();
+    r.f.advance(r.sf, true, r.t() + 1000);
+    r.f.advance(r.sf, true, r.t() + 50000);
+    r.f.advance(r.sf, false, r.t() + 60000);
+    r.sf++;
+}
+static void sf1(Rig &r, int s, float f0, float ae = 0.5f) {
+    sf_master(r, true, [&] { r.onex(s, f0, ae, true); }, [] {});
+}
+
+static void test_single_sensor_config_defaults() {
+    TEST_ASSERT_EQUAL_INT(0, chosen_config().single);           // the normal design uses both slaves
+    TEST_ASSERT_EQUAL_INT(2, single_sensor_config(2).single);
+    Config c = single_sensor_config(1);
+    Config d = chosen_config();
+    TEST_ASSERT_TRUE(c.rule == d.rule && c.T == d.T && c.T_b == d.T_b && c.gate == d.gate && c.comm_n == d.comm_n && c.debounce == d.debounce);
+    Config bad = chosen_config();
+    bad.single = 7;
+    Fusion f(nullptr, bad);
+    TEST_ASSERT_EQUAL_INT(0, f.config().single);                // out of range = both slaves
+}
+
+static void test_single_sensor_commissions_and_decides_on_one_slave() {
+    for (int s = 1; s <= 2; s++) {
+        Rig r(cfg_single((uint8_t)s));
+        for (int i = 0; i < 3; i++) {
+            sf1(r, s, 100.0f);
+            TEST_ASSERT_EQUAL_UINT32((uint32_t)(i + 1), (uint32_t)r.col.dec.size());   // one decision per superframe
+            expect(r.col.dec.back(), COMMISSIONING);
+        }
+        TEST_ASSERT_TRUE(r.f.commissioned());
+        TEST_ASSERT_TRUE(r.f.baseline_ok((uint8_t)s));
+        TEST_ASSERT_FALSE(r.f.baseline_ok((uint8_t)(3 - s)));
+        TEST_ASSERT_EQUAL_FLOAT(100.0f, r.f.baseline((uint8_t)s));
+        sf1(r, s, 100.0f);
+        expect(r.col.dec.back(), AMBIENT, 0, s);
+        // std ratio 4 >= T_b = 3: 2-of-3 smoothing -> LOCAL(s) on the second loud superframe
+        sf1(r, s, 400.0f);
+        expect(r.col.dec.back(), AMBIENT, 0, s);
+        sf1(r, s, 400.0f);
+        expect(r.col.dec.back(), LOCAL, s, s);
+        TEST_ASSERT_EQUAL_FLOAT(4.0f, r.col.dec.back().r[s - 1]);
+        TEST_ASSERT_EQUAL_FLOAT(-1.0f, r.col.dec.back().r[2 - s]);
+        // AE ratio alone (above the noise gate) also gives LOCAL; quiet again -> AMBIENT
+        for (int i = 0; i < 3; i++) sf1(r, s, 100.0f);
+        expect(r.col.dec.back(), AMBIENT, 0, s);
+        for (int i = 0; i < 2; i++) sf1(r, s, 150.0f, 50.0f);
+        expect(r.col.dec.back(), LOCAL, s, s);
+        for (size_t i = 0; i < r.col.dec.size(); i++) TEST_ASSERT_NOT_EQUAL(BUILDING, r.col.dec[i].cls);
+        // events only on a change: COMMISSIONING, AMBIENT, LOCAL, AMBIENT, LOCAL; and the master's ongoing polling is no restart
+        TEST_ASSERT_EQUAL_UINT32(0, r.f.stats().restarts);
+        TEST_ASSERT_EQUAL_UINT32(5, (uint32_t)r.col.ev.size());
+        TEST_ASSERT_EQUAL_INT(EV_BEGIN, r.col.ev[2].kind);
+        TEST_ASSERT_EQUAL_INT(LOCAL, r.col.ev[2].cls);
+        TEST_ASSERT_EQUAL_INT(s, r.col.ev[2].slave);
+        TEST_ASSERT_EQUAL_UINT32(0, r.f.stats().rejected_reports);
+        TEST_ASSERT_EQUAL_UINT32(r.sf, r.f.closed());
+    }
+}
+
+static void test_single_sensor_ignores_other_slave() {
+    Rig r(cfg_single(1));
+    auto loud2 = [&] { r.onex(2, 1000.0f, 50.0f, true); };
+    for (int i = 0; i < 3; i++) sf_master(r, true, [&] { r.onex(1, 100.0f, 0.5f, true); }, loud2);
+    TEST_ASSERT_TRUE(r.f.commissioned());
+    TEST_ASSERT_FALSE(r.f.baseline_ok(2));
+    for (int i = 0; i < 5; i++) {
+        sf_master(r, true, [&] { r.onex(1, 100.0f, 0.5f, true); }, loud2);
+        expect(r.col.dec.back(), AMBIENT, 0, 1);   // a loud slave 2 changes nothing
+    }
+    TEST_ASSERT_EQUAL_UINT32(8, r.f.stats().rejected_reports);
+    TEST_ASSERT_EQUAL_UINT32(8, (uint32_t)r.col.dec.size());
+    // no report from the used slave: NO_DATA, as in the two-slave design
+    sf_master(r, false, [] {}, loud2);
+    expect(r.col.dec.back(), NO_DATA);
+    TEST_ASSERT_EQUAL_UINT32(0, r.f.stats().restarts);
+}
+
+static void test_single_sensor_damage() {
+    DRig r(cfg_single(1));
+    auto rep = [&](float drop) { sf_master(r, true, [&] { r.onex(1, 5.0f * (1.0f - drop), drop); }, [] {}); };
+    for (int i = 0; i < 3; i++) rep(0.0f);
+    TEST_ASSERT_TRUE(r.f.commissioned());
+    for (int i = 0; i < DMG_P - 1; i++) rep(0.03f);
+    TEST_ASSERT_FALSE(r.f.damage_active());
+    rep(0.03f);
+    TEST_ASSERT_TRUE(r.f.damage_active());
+    TEST_ASSERT_EQUAL_UINT32(1, (uint32_t)r.col.dmg.size());
+    TEST_ASSERT_TRUE(r.col.dmg[0].begin);
+    TEST_ASSERT_EQUAL_FLOAT(0.03f, r.col.dmg[0].drop);           // pooled over the one slave
+    TEST_ASSERT_TRUE(r.col.dmg[0].f1[1] != r.col.dmg[0].f1[1]);  // slave 2: NAN
+    TEST_ASSERT_EQUAL_UINT32(0, r.f.stats().dmg_held);
+    for (int i = 0; i < DMG_P; i++) rep(0.0f);
+    TEST_ASSERT_FALSE(r.f.damage_active());
+    TEST_ASSERT_EQUAL_UINT32(2, (uint32_t)r.col.dmg.size());
+    TEST_ASSERT_EQUAL_UINT32(0, r.f.stats().restarts);
+}
+
+static void test_single_sensor_meta_line() {
+    char b[J::JSON_LINE_MAX];
+    J::Meta m;
+    m.source = "master";
+    m.cfg = single_sensor_config(1);
+    m.floor1 = 1;
+    m.floor2 = 3;
+    m.epoch = 0;
+    m.samples = true;
+    J::meta_line(b, sizeof b, m);
+    TEST_ASSERT_NOT_NULL(strstr(b, ",\"use_raw\":false,\"single_sensor\":1,\"debounce\":1,"));
+    m.cfg = chosen_config();
+    J::meta_line(b, sizeof b, m);
+    TEST_ASSERT_NULL(strstr(b, "single_sensor"));   // absent in the normal design: the two-slave meta line is unchanged
+}
+
 int main(int, char **) {
     UNITY_BEGIN();
     RUN_TEST(test_chosen_constants);
@@ -1746,6 +1873,11 @@ int main(int, char **) {
     RUN_TEST(test_json_damage_line_and_sink_order);
     RUN_TEST(test_json_schema3_worst_case_widths);
     RUN_TEST(test_netsim_rule_f_end_to_end);
+    RUN_TEST(test_single_sensor_config_defaults);
+    RUN_TEST(test_single_sensor_commissions_and_decides_on_one_slave);
+    RUN_TEST(test_single_sensor_ignores_other_slave);
+    RUN_TEST(test_single_sensor_damage);
+    RUN_TEST(test_single_sensor_meta_line);
     RUN_TEST(test_parity_vectors);
     return UNITY_END();
 }

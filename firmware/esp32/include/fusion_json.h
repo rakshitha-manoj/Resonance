@@ -133,6 +133,7 @@ static inline size_t meta_line(char *buf, size_t cap, const Meta &m) {
     w.lit(",\"T\":").num((double)(m.cfg.rule == 'f' ? m.cfg.T_b : m.cfg.T));
     if (m.cfg.rule == 'f') w.lit(",\"T_ae\":").num((double)m.cfg.T).lit(",\"gate\":").num((double)m.cfg.gate);
     w.lit(",\"use_raw\":").boolean(m.cfg.use_raw);
+    if (m.cfg.single) w.lit(",\"single_sensor\":").u64(m.cfg.single);   // only in single-sensor mode (absent = both slaves)
     w.lit(",\"debounce\":").u64(m.cfg.debounce);
     w.lit(",\"commission_windows\":").u64(m.cfg.comm_n);
     w.lit(",\"status_every_sf\":").u64(m.cfg.status_every);
