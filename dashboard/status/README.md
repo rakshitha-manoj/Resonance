@@ -2,7 +2,7 @@
 
 The Hardware dashboard (`status.html`, opened by double-clicking `Hardware dashboard.bat` in the project folder) is for the real boards. It is separate from the simulation dashboard (`dashboard/index.html`), which is unchanged. It shows, on a laptop screen, what the boards are doing right now. On the boards themselves there is only the master's blue LED.
 
-The **Setup guide** button at the top opens `setup.html` in a new tab: a simple six-step walkthrough (parts, software, wiring the sensor, loading the firmware, starting up, fixing problems), one step at a time. The longer version is [docs/first_time_setup.md](../../docs/first_time_setup.md).
+The **Setup guide** button at the top opens `setup.html` in a new tab: a simple six-step walkthrough (parts, software, wiring the sensor, loading the firmware, starting up, fixing problems), one step at a time. The longer version is [docs/first_time_setup.md](../../docs/first_time_setup.md). The **How it works** button opens three more guide pages, linked from a bar at the top of each: **How it works** (the processing pipeline, from a shake to an alarm), **Architecture** (the boards, the radio, the 1.4 s cycle) and **How we built it** (the project timeline).
 
 - **Master**: is its USB output arriving, how long has it been running, which superframe is it on, how many beacons has it sent.
 - **Each sensor node**: is the master hearing it (connected / reports late / not answering / not fitted), when its last report came, and what share of polls it answered.
@@ -52,5 +52,6 @@ Link states, from the master's clock: **connected** if the last report is at mos
 - `status_app.js`: data sources (Web Serial, replay, demo) and buttons
 - `status_building.js`: the floor-by-floor building view
 - `setup.html`: the step-by-step setup guide
+- `how-it-works.html`, `architecture.html`, `journey.html`: guide pages on how the system works, how it is put together, and how it was built (shared style in `guide.css`)
 - `status_demo.js`: the scripted demo
 - `test_status_core.js`: tests on the real captures and edge cases, `node dashboard/status/test_status_core.js`
