@@ -126,5 +126,20 @@ function load(name) {
     check("splitter: three complete lines", got.length === 3 && got[1] === "E,2,1,ALIVE\r" && got[2] === '{"type":"restart"}', got);
 })();
 
+/* --- demo script: the whole story parses and every state is reached --- */
+(function () {
+    var D = require("./status_demo.js");
+    var st = RS.createState(), d = D.create(7), w = 0, seen = {}, links2 = {};
+    for (var i = 0; i < 120; i++) {
+        d.step().forEach(function (l) { RS.feedLine(st, l, w += 10); });
+        seen[st.fusion.cls + (st.fusion.cls === "LOCAL" ? st.fusion.slave : "")] = true;
+        links2[RS.slaveLink(st, 2)] = true;
+    }
+    check("demo: no malformed lines", st.malformed === 0, st.malformed);
+    check("demo: calibration, quiet, LOCAL at sensor 1 and BUILDING all shown", seen.COMMISSIONING && seen.AMBIENT && seen.LOCAL1 && seen.BUILDING, seen);
+    check("demo: sensor 2 goes down and comes back", links2.dead && links2.ok, links2);
+    check("demo: labelled as demo data", st.meta.source === "demo");
+})();
+
 console.log(count + " checks, " + failures + " failures");
 process.exit(failures ? 1 : 0);
