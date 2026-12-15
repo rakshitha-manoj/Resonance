@@ -25,6 +25,7 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding
 header h1 { font-size: 19px; margin: 0 auto 0 0; }
 header h1 span { color: var(--muted); font-weight: 400; }
 button { font: inherit; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+.btnlink { font-size: 15px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); text-decoration: none; }
 button.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
 button:disabled { opacity: .5; cursor: default; }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--idle-bg); color: var(--idle); }
@@ -108,24 +109,6 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 #building .b-val { fill: var(--muted); font-size: 12px; text-anchor: end; font-variant-numeric: tabular-nums; }
 .blegend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
 .blegend i { display: inline-block; width: 14px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
-/* setup guide panel */
-#setup[hidden] { display: none; }
-#setup .sg-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
-#setup .sg-head h2 { margin: 0 auto 0 0; }
-#setup .sg-intro { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
-#setup .sg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-#setup .sg-box { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
-#setup .sg-box h3 { margin: 0 0 8px; font-size: 15px; }
-#setup .sg-box h3 b { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--navy); color: #fff; font-size: 12px; margin-right: 6px; }
-#setup ol, #setup ul { margin: 0; padding-left: 20px; } #setup li { margin: 3px 0; }
-#setup table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 4px 0 8px; }
-#setup th, #setup td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
-#setup th { color: var(--muted); font-weight: 600; }
-#setup code { font: 12.5px ui-monospace, Consolas, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; }
-#setup pre { font: 12px/1.35 ui-monospace, Consolas, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 6px 0; overflow-x: auto; }
-#setup .sg-warn { color: var(--bad); font-weight: 600; }
-#setup .sg-wide { grid-column: span 2; }
-@media (max-width: 1000px) { #setup .sg-grid { grid-template-columns: 1fr; } #setup .sg-wide { grid-column: auto; } }
 </style>
 </head>
 <body>
@@ -138,98 +121,9 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
   <input id="fileInput" type="file" accept=".txt,.log,.jsonl,text/plain" class="hidden">
   <button id="btnDemo">Demo</button>
   <button id="btnSave" disabled>Save captured log</button>
-  <button id="btnSetup" aria-controls="setup" aria-expanded="false">Setup guide</button>
+  <a id="btnSetup" class="btnlink" href="setup.html" target="_blank" rel="noopener" title="First-time setup, step by step (opens in a new tab)">Setup guide</a>
 </header>
 <main>
-  <section id="setup" class="panel" hidden aria-label="First-time setup guide">
-    <div class="sg-head"><h2>First-time setup guide</h2><button id="btnSetupClose">Close guide</button></div>
-    <p class="sg-intro">From a box of parts to this screen showing the boards talking. About 45 minutes the first time, most of it installing software. The full guide, with more detail, is <code>docs/first_time_setup.md</code> in the project folder.</p>
-    <div class="sg-grid">
-      <div class="sg-box">
-        <h3><b>1</b>Parts and which firmware</h3>
-        <ul>
-          <li>2 or 3 ESP32 DevKit boards: 1 master + 1 or 2 sensor nodes</li>
-          <li>1 MPU6050 module (GY-521) per sensor node. Many are really an MPU6500: that is fine</li>
-          <li>4 jumper wires per sensor node</li>
-          <li><b>USB data cables</b>: a charge-only cable powers the board but the laptop never sees it</li>
-          <li>Optional for the master: 2 LEDs, two 220 &Omega; resistors, a passive buzzer</li>
-        </ul>
-        <table><tr><th>Boards</th><th>Master</th><th>Sensor node(s)</th></tr>
-          <tr><td>2 (1 sensor)</td><td><code>master_proto_1s</code></td><td><code>slave1</code></td></tr>
-          <tr><td>3 (2 sensors)</td><td><code>master_proto</code></td><td><code>slave1</code> + <code>slave2</code></td></tr></table>
-      </div>
-      <div class="sg-box">
-        <h3><b>2</b>Install the software (once)</h3>
-        <ol>
-          <li><b>VS Code</b> (code.visualstudio.com)</li>
-          <li>In VS Code, Extensions (Ctrl+Shift+X): install <b>PlatformIO IDE</b>, then restart</li>
-          <li><b>USB driver</b>, if no COM port appears in Device Manager: <b>CP210x</b> (Silicon Labs) or <b>CH340</b> (WCH), whichever chip is next to the board's USB socket</li>
-          <li>Open the folder <code>firmware/esp32</code> in VS Code</li>
-          <li>Use <b>Chrome or Edge</b> for this page: other browsers cannot read a USB port</li>
-        </ol>
-      </div>
-      <div class="sg-box">
-        <h3><b>3</b>Wire the MPU6050 (USB unplugged)</h3>
-        <table><tr><th>MPU6050</th><th>ESP32</th></tr>
-          <tr><td><b>VCC</b></td><td><b>3V3</b> (not VIN / 5V)</td></tr>
-          <tr><td><b>GND</b></td><td><b>GND</b></td></tr>
-          <tr><td><b>SDA</b></td><td><b>GPIO 21</b> (D21)</td></tr>
-          <tr><td><b>SCL</b></td><td><b>GPIO 22</b> (D22)</td></tr>
-          <tr><td>AD0, XDA, XCL, INT</td><td>not connected</td></tr></table>
-        <ul>
-          <li>Find pins by the <b>printed labels</b>, not by position</li>
-          <li><b>Solder the header</b>: a loose one drops out when touched</li>
-          <li>Fix the module <b>rigidly</b>; its <b>Z axis</b> (through the board) should point along the sway</li>
-        </ul>
-      </div>
-      <div class="sg-box">
-        <h3><b>4</b>Master LEDs and buzzer (optional)</h3>
-        <table><tr><th>Part</th><th>Master pin</th></tr>
-          <tr><td>Blue LED (heartbeat / events)</td><td>GPIO 2, built in</td></tr>
-          <tr><td>Yellow LED (EVENT)</td><td>GPIO 26 &rarr; 220 &Omega; &rarr; LED &rarr; GND</td></tr>
-          <tr><td>Red LED (DAMAGE)</td><td>GPIO 25 &rarr; 220 &Omega; &rarr; LED &rarr; GND</td></tr>
-          <tr><td>Passive buzzer</td><td>+ to GPIO 27, &minus; to GND</td></tr></table>
-        <p style="margin:4px 0 0">Blue LED (<code>master_proto_1s</code>): short blink every 1.4 s = alive; solid = vibration event; fast blinking = DAMAGE.</p>
-      </div>
-      <div class="sg-box sg-wide">
-        <h3><b>5</b>Flash the boards (one at a time, PlatformIO terminal)</h3>
-        <pre>pio device list                                            find the port, e.g. COM3
-pio run -e selftest -t upload --upload-port COM3           optional: sensor board must print "seq done PASS"
-pio run -e slave1 -t upload --upload-port COM3             board WITH the MPU6050 (slave2 for a second one)
-pio run -e master_proto_1s -t upload --upload-port COM3    master, 2 boards  (master_proto for 3 boards)</pre>
-        <p style="margin:4px 0"><b>Stuck at <code>Connecting...</code> / error 0x13?</b> Hold <b>BOOT</b>, tap <b>EN</b>, keep holding BOOT while the upload runs, release at <code>Writing at ...</code>, then press EN once.</p>
-        <p style="margin:4px 0">Check with <code>pio device monitor -p COM3 -b 115200</code>: sensor prints <code>boot ok ... role=slave id=1</code> and <code>config ok chip=MPU6500 ...</code>; master prints <code>boot ok ... role=master id=0</code> and an <code>R,...</code> line per sensor every 1.4 s. <span class="sg-warn">Close the monitor (Ctrl+C) before connecting here.</span></p>
-      </div>
-      <div class="sg-box">
-        <h3><b>6</b>Start the system (every time)</h3>
-        <ol>
-          <li>Power the sensor node(s): laptop, charger or power bank</li>
-          <li>Place the sensors and keep them still</li>
-          <li>Plug the master into this laptop (data cable)</li>
-          <li>Click <b>Connect master (USB)</b> and pick its COM port</li>
-          <li>~3 s: the line to Sensor 1 turns green</li>
-          <li>28 s: <b>Calibrating</b>, then <b>All quiet</b>. Natural frequency after ~2.5 min</li>
-          <li>Tap the desk: <b>Vibration detected at sensor 1</b> within ~3 s</li>
-        </ol>
-      </div>
-      <div class="sg-box sg-wide">
-        <h3><b>7</b>If something does not work</h3>
-        <table><tr><th>What you see</th><th>Likely cause</th><th>Fix</th></tr>
-          <tr><td>No COM port appears</td><td>Charge-only cable, or no driver</td><td>Try another cable; install CP210x / CH340</td></tr>
-          <tr><td>Upload stuck at <code>Connecting...</code></td><td>Board not in download mode</td><td>Hold BOOT, tap EN, keep holding BOOT during the upload</td></tr>
-          <tr><td><code>mpu fail who_am_i=0x00</code></td><td>No I2C contact: SDA/SCL swapped, loose wire, unsoldered header</td><td>Check the 4 wires (step 3), solder the header, press EN</td></tr>
-          <tr><td><code>ae_ratio</code> stuck at 1.000</td><td>Sensor returns no signal</td><td>Same as <code>mpu fail</code></td></tr>
-          <tr><td>"Port busy" here</td><td>Another program has the port</td><td>Close the PlatformIO / Arduino serial monitor</td></tr>
-          <tr><td>Sensor 2 "not answering" with 2 boards</td><td>Master flashed with <code>master_proto</code></td><td>Flash <code>master_proto_1s</code>: Sensor 2 then shows "not fitted"</td></tr>
-          <tr><td>A sensor stays "not answering"</td><td>No power, or wrong firmware</td><td>Check power; re-flash <code>slave1</code>/<code>slave2</code>; it must print <code>scan: locked on channel 1</code></td></tr>
-          <tr><td>Stays "Calibrating"</td><td>Sensor moved in the first 28 s</td><td>Keep still; press the master's EN button</td></tr>
-          <tr><td>DAMAGE alarm on a desk</td><td>Natural frequency drifts on a desk</td><td>Expected off a real structure; restart the master to clear it</td></tr>
-        </table>
-        <p style="margin:4px 0 0">No boards at hand? Click <b>Demo</b>, or <b>Replay a log file</b> and pick <code>dashboard/status/fixtures/master_usb_tapping.txt</code> (a real capture from our boards).</p>
-      </div>
-    </div>
-  </section>
-
   <section id="banner" class="lv-idle">
     <div><div class="big" id="bannerTitle">Waiting for the master</div><div class="detail" id="bannerDetail">Connect the master board over USB</div></div>
     <div class="source" id="bannerSource"></div>
@@ -296,17 +190,5 @@ pio run -e master_proto_1s -t upload --upload-port COM3    master, 2 boards  (ma
 <script src="status_view.js"></script>
 <script src="status_demo.js"></script>
 <script src="status_app.js"></script>
-<script>
-/* Setup guide: open with the header button; shown on a first visit until closed. */
-(function () {
-  var p = document.getElementById("setup"), b = document.getElementById("btnSetup");
-  function show(on) { p.hidden = !on; b.setAttribute("aria-expanded", on ? "true" : "false"); b.textContent = on ? "Hide setup guide" : "Setup guide";
-    try { localStorage.setItem("rsnSetupSeen", "1"); } catch (e) {} }
-  b.addEventListener("click", function () { show(p.hidden); if (!p.hidden) p.scrollIntoView({ behavior: "smooth" }); });
-  document.getElementById("btnSetupClose").addEventListener("click", function () { show(false); });
-  var seen = false; try { seen = localStorage.getItem("rsnSetupSeen") === "1"; } catch (e) {}
-  if (!seen && !/[?&]demo=1/.test(location.search)) { p.hidden = false; b.setAttribute("aria-expanded", "true"); b.textContent = "Hide setup guide"; }
-})();
-</script>
 </body>
 </html>
