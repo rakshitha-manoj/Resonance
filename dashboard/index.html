@@ -78,6 +78,35 @@ progress{width:140px;height:14px;accent-color:var(--accent)}
 .s-building{border-color:var(--building)!important;background:var(--tint-building)!important}
 .s-nodata{border-color:var(--nodata)!important;background:var(--tint-nodata)!important}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(12,1fr)}
+/* Boards and Floor-by-floor panels (hw_panel.js, status/status_building.js) */
+.hw-ok{--hw:var(--ambient)}.hw-warn{--hw:var(--local)}.hw-bad{--hw:var(--building)}.hw-idle{--hw:var(--muted)}
+#hwNet{width:100%;height:auto;display:block}
+#hwNet .hw-link{stroke:var(--hw);stroke-width:4;fill:none;stroke-linecap:round;stroke-dasharray:2 10}
+#hwNet .hw-link.hw-flow{stroke-dasharray:9 8;animation:hwflow 1.2s linear infinite}
+@keyframes hwflow{to{stroke-dashoffset:-34}}
+#hwNet .hw-node rect{fill:var(--card);stroke:var(--hw);stroke-width:2}
+#hwNet .hw-node.hw-hot rect{stroke:var(--building);stroke-width:3.5;animation:hwhot 1s steps(2,start) infinite}
+@keyframes hwhot{50%{stroke-opacity:.35}}
+#hwNet text{fill:var(--text);font-size:13px;font-weight:700;text-anchor:middle}
+#hwNet text.s{fill:var(--muted);font-size:11px;font-weight:500}
+#hwNet text.lt{font-size:11px;fill:var(--muted)}
+.hw-pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:.8rem;font-weight:600;color:var(--hw);border:1px solid var(--hw)}
+#hwTable{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:6px}
+#hwTable th{text-align:left;color:var(--muted);font-weight:600;padding:3px 6px;border-bottom:1px solid var(--line)}
+#hwTable td{padding:4px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+#hwBuilding{width:100%;max-height:340px;display:block;color:var(--muted)}
+#hwBuilding .b-ground{fill:var(--muted);opacity:.5}
+#hwBuilding .b-col{fill:none;stroke:var(--bv-line);stroke-width:4;stroke-linejoin:round}
+#hwBuilding .b-calm{fill:var(--ambient)}#hwBuilding .b-warm{fill:var(--local)}#hwBuilding .b-hot{fill:var(--building)}
+#hwBuilding .b-unknown{fill:var(--muted)}#hwBuilding .b-est{opacity:.55}
+#hwBuilding .b-damage{stroke:var(--dmg);stroke-width:3;stroke-dasharray:4 3}
+#hwBuilding .b-sensor{fill:var(--bv-sensor);stroke:var(--card);stroke-width:2}
+#hwBuilding .b-sensor-hot{fill:var(--building)}#hwBuilding .b-sensor-off{fill:var(--muted)}
+#hwBuilding .b-ring{fill:none;stroke:var(--building);stroke-width:2.5;animation:hwring 1s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes hwring{0%{opacity:.9;transform:scale(.7)}100%{opacity:0;transform:scale(1.5)}}
+#hwBuilding .b-lab{fill:var(--text);font-size:12px;font-weight:600}
+#hwBuilding .b-val{fill:var(--muted);font-size:12px;text-anchor:end}
+@media (prefers-reduced-motion:reduce){#hwNet .hw-link.hw-flow,#hwBuilding .b-ring,#hwNet .hw-node.hw-hot rect{animation:none}}
 .c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
 @media (max-width:900px){.c4,.c5,.c6,.c7,.c8{grid-column:span 12}}
 svg text{font-family:inherit;fill:var(--text)}
@@ -313,6 +342,28 @@ td button{padding:0 6px;min-height:26px;border:0;background:none;color:var(--acc
 </section>
 
 <div class="grid">
+  <section class="card c7" id="hwCard"><h2>Boards: master and sensor nodes</h2>
+    <svg id="hwNet" viewBox="0 0 520 200" role="img" aria-label="Connections between the data source, the master and the sensor nodes">
+      <path id="hwLinkSrc" class="hw-link hw-idle" d="M260 46 L260 74"/>
+      <path id="hwLink1" class="hw-link hw-idle" d="M215 118 L125 150"/>
+      <path id="hwLink2" class="hw-link hw-idle" d="M305 118 L395 150"/>
+      <text x="260" y="20" class="s" id="hwSrc">No source</text>
+      <g id="hwMaster" class="hw-node hw-idle"><rect x="185" y="74" width="150" height="46" rx="9"/><text x="260" y="94">Master</text><text class="s" x="260" y="111" id="hwMasterSub">no data yet</text></g>
+      <g id="hwNode1" class="hw-node hw-idle"><rect x="50" y="150" width="150" height="46" rx="9"/><text x="125" y="170">Sensor 1</text><text class="s" x="125" y="187" id="hwNode1Sub">waiting</text></g>
+      <g id="hwNode2" class="hw-node hw-idle"><rect x="320" y="150" width="150" height="46" rx="9"/><text x="395" y="170">Sensor 2</text><text class="s" x="395" y="187" id="hwNode2Sub">waiting</text></g>
+      <text class="lt" x="140" y="128" id="hwLink1T"></text>
+      <text class="lt" x="380" y="128" id="hwLink2T"></text>
+    </svg>
+    <table id="hwTable"><thead><tr><th>Node</th><th>Floor</th><th>Link to master</th><th>Last report</th><th>Delivered</th><th>Vibration</th><th>vs normal</th><th>AE score</th></tr></thead><tbody id="hwRows"></tbody></table>
+    <p class="na" id="hwNote" style="margin:6px 0 0;font-size:.85rem"></p>
+    <p class="na" style="margin:4px 0 0;font-size:.85rem">Moving line: reports are arriving. Red outline: that sensor is detecting vibration. Full screen version: <a href="status/status.html">Network status</a>.</p>
+  </section>
+
+  <section class="card c5" id="hwFloorCard"><h2>Floor by floor</h2>
+    <svg id="hwBuilding" role="img" aria-label="Each floor moves with its measured vibration"></svg>
+    <p class="na" style="margin:4px 0 0;font-size:.85rem">Floors with a sensor: measured. Hatched floors have no sensor and are estimated from the ground and the nearest sensors. Green quiet, amber shaking, red strong or event. 3 storeys for the prototype, 10 for simulator logs.</p>
+  </section>
+
   <section class="card c5" id="bvCard"><h2>Building <span class="na" style="text-transform:none;letter-spacing:0;font-weight:400">10-storey drawing</span></h2>
     <svg id="bsvg" viewBox="140 20 420 350" role="img" aria-labelledby="bsvgT bsvgD" data-amp="0" data-target="0">
       <title id="bsvgT">Animated 10-storey building with two instrumented floors. Sway is exaggerated and slowed down, not to scale.</title>
@@ -869,6 +920,8 @@ td button{padding:0 6px;min-height:26px;border:0;background:none;color:var(--acc
 </script>
 <script src="vendor/mqtt.min.js"></script>
 <script src="vendor/qrcode.js"></script>
+<script src="status/status_core.js"></script>
+<script src="status/status_building.js"></script>
 <script>
 "use strict";
 (function(){
@@ -968,6 +1021,7 @@ function touch(t,live){ if(t>S.lastT)S.lastT=t; if(live)S.lastArrival=performanc
 // returns "meta"|"event"|"bad"|"ignored"|"other"|"empty"
 function parseLine(line,live){
   line=line.trim(); if(!line) return "empty";
+  if(window.ResonanceHW) window.ResonanceHW.take(line,live);   // Boards / Floor-by-floor panels (hw_panel.js)
   var ch=line.charAt(0);
   if(ch==="{"){
     var o; try{o=JSON.parse(line)}catch(e){return live?"other":"bad"}
@@ -1157,6 +1211,7 @@ function updateRange(){
 function startSource(mode,name,demo,kind){
   stopLive(true);
   S=fresh(); S.mode=mode; S.source=name; S.demo=demo; S.kind=kind||"";
+  if(window.ResonanceHW) window.ResonanceHW.reset(mode,S.kind);
   S.speed=+$("speed").value;
   lastTableK=-1;
   $("srcBadge").textContent=name;
@@ -2287,6 +2342,7 @@ function render(now){
   renderCounters(k,now);
   renderSys();renderDmgBanner(v);
   renderTimeline(k);renderChart();renderAe();renderF1();renderDmgHist();renderHist(k,now);
+  if(window.ResonanceHW) window.ResonanceHW.render(S);
   // transport
   if(S.mode==="replay"){
     var span=Math.max(1,S.tEnd-S.t0);
@@ -2477,5 +2533,6 @@ dirty=true; schedule();
 window.__resonance={play:togglePlay,twinFeed:function(text,retained,leaf){onTwin(S,leaf||"twin/state",text,!!retained)},feedMq:function(leaf,text,retained){onMqMessage(S,"resonance/"+S.mqSite+"/","resonance/"+S.mqSite+"/"+leaf,new TextEncoder().encode(text),{retain:!!retained})},parseLaunch:parseLaunch,phoneQuery:phoneQuery,building:function(){return BV.model},bvState:function(){return {amp:BV.amp,reduced:BV.reduced,n:BV.n}},parseStatus:parseStatus,MQ:MQ,connectMqtt:connectMqtt,parseLine:parseLine,normalise:normalise,normaliseSample:normaliseSample,loadText:loadText,loadSim:loadSim,dmgIntervals:dmgIntervals,notifyLine:notifyLine,detectorOf:detectorOf,seek:setPlayhead,state:function(){return S},render:function(){render(0)}};
 })();
 </script>
+<script src="hw_panel.js"></script>
 </body>
 </html>
