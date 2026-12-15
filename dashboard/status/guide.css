@@ -1,0 +1,57 @@
+/* Shared look of the Resonance guide pages (setup, how it works, architecture, how we built it). */
+:root {
+  --bg: #f4f6fa; --panel: #ffffff; --ink: #1f2937; --muted: #5b6573; --line: #dde3ec; --soft: #eef2f7;
+  --navy: #0c5394; --navy-ink: #ffffff; --ok: #2e7d32; --warn: #a46200; --warn-bg: #fff3dc; --bad: #b3261e;
+  --c1: #0c5394; --c2: #d08a00; --c3: #2e7d32; --c4: #7b3fa0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11161d; --panel: #1a212b; --ink: #e6e9ee; --muted: #9aa5b3; --line: #2b3542; --soft: #222b36;
+    --navy: #6aa8e6; --navy-ink: #0d1520; --ok: #6cc070; --warn: #f0b44c; --warn-bg: #33291a; --bad: #ff7a70;
+    --c1: #6aa8e6; --c2: #f0b44c; --c3: #6cc070; --c4: #c59be0;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--ink); }
+a { color: var(--navy); }
+code { font: 14px ui-monospace, Consolas, monospace; background: var(--soft); border-radius: 6px; padding: 1px 6px; }
+
+/* top bar shared by all guide pages */
+.topbar { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.topbar .in { max-width: 920px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.topbar .brand { font-weight: 700; margin-right: auto; text-decoration: none; color: var(--ink); }
+.topbar .brand span { color: var(--muted); font-weight: 400; }
+.topbar a.tab { text-decoration: none; color: var(--muted); font-size: 14px; padding: 6px 12px; border-radius: 999px; }
+.topbar a.tab:hover { color: var(--ink); background: var(--soft); }
+.topbar a.tab[aria-current="page"] { color: var(--ink); background: var(--soft); font-weight: 600; }
+.topbar a.dash { text-decoration: none; font-size: 14px; padding: 6px 14px; border-radius: 999px; background: var(--navy); color: var(--navy-ink); font-weight: 600; margin-left: 6px; }
+
+/* page */
+.page { max-width: 920px; margin: 0 auto; padding: 44px 20px 70px; }
+.hero { margin-bottom: 34px; }
+.hero .kicker, .kicker { font-size: 13px; font-weight: 600; color: var(--navy); letter-spacing: .06em; text-transform: uppercase; }
+.hero h1 { font-size: 40px; line-height: 1.15; margin: 8px 0 12px; letter-spacing: -.01em; }
+.hero p { font-size: 19px; color: var(--muted); margin: 0; max-width: 680px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 28px 32px; margin: 20px 0; }
+.card h2 { font-size: 24px; margin: 4px 0 6px; }
+.card > p.lead { color: var(--muted); margin: 0 0 18px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.tile { background: var(--soft); border-radius: 14px; padding: 16px 18px; font-size: 15px; }
+.tile h3 { margin: 0 0 6px; font-size: 16px; }
+.tile p { margin: 0; color: var(--muted); }
+.tile ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); } .tile li { margin: 3px 0; }
+.stat { font-size: 30px; font-weight: 700; line-height: 1.1; }
+.stat small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); margin-top: 4px; }
+svg.fig { width: 100%; height: auto; display: block; }
+svg.fig text { font-family: inherit; }
+.note { font-size: 14px; color: var(--muted); margin-top: 14px; }
+.next { display: flex; justify-content: space-between; gap: 12px; margin-top: 34px; }
+.next a { flex: 1; text-decoration: none; border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 14px 18px; color: var(--ink); }
+.next a small { display: block; color: var(--muted); font-size: 13px; }
+.next a.r { text-align: right; }
+@media (max-width: 760px) {
+  .grid3, .grid2 { grid-template-columns: 1fr; }
+  .hero h1 { font-size: 30px; } .card { padding: 22px 20px; }
+  .topbar .brand span { display: none; }
+}
