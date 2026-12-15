@@ -112,6 +112,29 @@ void test_reset_clears_everything(void) {
     TEST_ASSERT_EQUAL_UINT16(0, o.tone_hz);
 }
 
+// One-LED summary for a board with only its on-board LED: heartbeat pulse, solid during an event, 2.5 Hz blink on DAMAGE.
+void test_combined_led(void) {
+    Annunciator a;
+    TEST_ASSERT_FALSE(a.service(0).combined);
+    a.on_superframe(AMB, false, 1000);                                   // quiet: the heartbeat pulse
+    TEST_ASSERT_TRUE(a.service(1000).combined);
+    TEST_ASSERT_FALSE(a.service(1000 + ann::HEARTBEAT_MS).combined);
+    a.on_superframe(LOC, false, 2400);                                   // event: solid between and after the pulses
+    for (uint32_t t = 2400; t < 3800; t += 50) TEST_ASSERT_TRUE(a.service(t).combined);
+    a.on_superframe(BLD, false, 3800);
+    TEST_ASSERT_TRUE(a.service(3800 + 1000).combined);
+    a.on_superframe(AMB, false, 5200);                                   // event over: back to the pulse
+    TEST_ASSERT_TRUE(a.service(5200).combined);
+    TEST_ASSERT_FALSE(a.service(5200 + ann::HEARTBEAT_MS).combined);
+    a.on_superframe(LOC, true, 6600);                                    // DAMAGE (even during an event): blinks, never solid
+    TEST_ASSERT_TRUE(a.service(6600).combined);
+    TEST_ASSERT_FALSE(a.service(6600 + ann::BLINK_HALF_MS).combined);
+    TEST_ASSERT_TRUE(a.service(6600 + 2 * ann::BLINK_HALF_MS).combined);
+    TEST_ASSERT_FALSE(a.service(6600 + ann::BLINK_MS + ann::BLINK_HALF_MS).combined);   // keeps blinking after BLINK_MS
+    a.on_superframe(AMB, false, 20000);                                  // DAMAGE over
+    TEST_ASSERT_FALSE(a.service(20000 + ann::HEARTBEAT_MS).combined);
+}
+
 int main(int, char **) {
     UNITY_BEGIN();
     RUN_TEST(test_idle_is_dark_and_silent);
@@ -122,5 +145,6 @@ int main(int, char **) {
     RUN_TEST(test_event_chirp_does_not_cut_the_damage_alarm);
     RUN_TEST(test_millis_wraparound);
     RUN_TEST(test_reset_clears_everything);
+    RUN_TEST(test_combined_led);
     return UNITY_END();
 }

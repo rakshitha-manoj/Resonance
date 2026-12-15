@@ -157,7 +157,7 @@ static void ann_setup() {
 }
 static void ann_apply() {
     ann::Outputs o = g_ann.service(millis());
-    if (ANN_LED_HEARTBEAT_PIN >= 0) digitalWrite(ANN_LED_HEARTBEAT_PIN, o.heartbeat ? HIGH : LOW);
+    if (ANN_LED_HEARTBEAT_PIN >= 0) digitalWrite(ANN_LED_HEARTBEAT_PIN, (ANN_HEARTBEAT_SHOWS_EVENT ? o.combined : o.heartbeat) ? HIGH : LOW);
     if (ANN_LED_EVENT_PIN >= 0) digitalWrite(ANN_LED_EVENT_PIN, o.event ? HIGH : LOW);
     if (ANN_LED_DAMAGE_PIN >= 0) digitalWrite(ANN_LED_DAMAGE_PIN, o.damage ? HIGH : LOW);
 #if ANN_BUZZER_PIN >= 0
@@ -189,7 +189,13 @@ protected:
     }
 };
 static SerialJson g_json;
+#ifdef SINGLE_SENSOR
+// Bench / prototype mode with only one sensor board (slave SINGLE_SENSOR): LOCAL / AMBIENT and DAMAGE from that slave alone.
+static_assert(SINGLE_SENSOR == 1 || SINGLE_SENSOR == 2, "SINGLE_SENSOR must be 1 or 2");
+static fusion::Fusion g_fusion(&g_json, fusion::single_sensor_config(SINGLE_SENSOR));
+#else
 static fusion::Fusion g_fusion(&g_json);
+#endif
 
 // The fusion clock must not run backwards: report times are the radio receive times, service times are "now".
 static uint64_t g_fus_last_us = 0;
@@ -298,10 +304,14 @@ void setup() {
     Serial.begin(115200);
     delay(500);
     common_banner("master");
+#ifdef SINGLE_SENSOR
+    Serial.printf("SINGLE_SENSOR: only slave %d is used (LOCAL / AMBIENT and DAMAGE; BUILDING needs two sensors)\r\n", SINGLE_SENSOR);
+#endif
 #if ANN_ENABLED
     ann_setup();
-    Serial.printf("annunciator: heartbeat=%d event=%d damage=%d buzzer=%d\r\n", ANN_LED_HEARTBEAT_PIN, ANN_LED_EVENT_PIN,
-                  ANN_LED_DAMAGE_PIN, ANN_BUZZER_PIN);
+    Serial.printf("annunciator: heartbeat=%d event=%d damage=%d buzzer=%d%s\r\n", ANN_LED_HEARTBEAT_PIN, ANN_LED_EVENT_PIN,
+                  ANN_LED_DAMAGE_PIN, ANN_BUZZER_PIN,
+                  ANN_HEARTBEAT_SHOWS_EVENT ? " (heartbeat LED also shows events: solid = vibration event, fast blink = DAMAGE)" : "");
 #endif
 #ifdef HAVE_RADIO
     if (!g_radio.begin()) {
@@ -421,6 +431,25 @@ public:
 
 #ifndef SIM_SENSOR
 MPU6050 mpu;
+
+// Many GY-521 / HW-123 "MPU6050" modules carry an MPU6500 (WHO_AM_I 0x70, getDeviceID() 0x38). Its accelerometer,
+// gyroscope, ranges (+-2 g = 16384 counts/g, +-250 dps), power and data registers (0x3B..0x48) match the MPU6050, but
+// the accelerometer low-pass filter is a separate register, ACCEL_CONFIG2 (0x1D), defaulting to about 460 Hz. The
+// pipeline needs the 44 Hz filter of the MPU6050 (DLPF 3), so on an MPU6500 A_DLPF_CFG = 3 (44.8 Hz) is set and read back.
+static constexpr uint8_t MPU_ADDR = 0x68, MPU6500_ACCEL_CONFIG2 = 0x1D, MPU6500_A_DLPF_44HZ = 0x03;
+static constexpr uint8_t DEVICE_ID_MPU6050 = 0x34, DEVICE_ID_MPU6500 = 0x38;
+static void mpu_write(uint8_t reg, uint8_t v) {
+    Wire.beginTransmission(MPU_ADDR);
+    Wire.write(reg);
+    Wire.write(v);
+    Wire.endTransmission();
+}
+static int mpu_read(uint8_t reg) {
+    Wire.beginTransmission(MPU_ADDR);
+    Wire.write(reg);
+    if (Wire.endTransmission(false) != 0 || Wire.requestFrom((int)MPU_ADDR, 1) != 1) return -1;
+    return Wire.read();
+}
 #endif
 static int16_t az_buf[WIN_N];
 static int16_t gx_buf[WIN_N];
@@ -516,6 +545,13 @@ static void run_net_window(uint32_t token) {
                   (int)(int64_t)(t0 - start), (int)wt.max_miss, (int)ok, (unsigned)q, (double)r.ae_ratio, (double)r.f1_est, (double)r.f1_drop);
 #ifdef SIM_SENSOR
     if (g_sim_shaken != shaken0) Serial.printf("sim: BOOT button shake in %u of %d samples\r\n", (unsigned)(g_sim_shaken - shaken0), (int)WIN_N);
+#endif
+#ifdef AE_TFLM
+    if (g_ae_tflm.windows) {
+        Serial.printf("T,%u,%u,%u,%u,%u,%u,%.3f\r\n", (unsigned)g_ae_tflm.windows, (unsigned)g_ae_tflm.invoke_us_last,
+                      (unsigned)(g_ae_tflm.invoke_us_sum / g_ae_tflm.windows), (unsigned)g_ae_tflm.invoke_us_max,
+                      (unsigned)g_ae_tflm.arena_used, (unsigned)g_ae_tflm.mismatches, (double)r.ae_ratio);
+    }
 #endif
     g_win_count++;
 }
@@ -618,19 +654,39 @@ void setup() {
 #else
     Wire.begin(21, 22);
     mpu.initialize();
-    if (!mpu.testConnection()) {
-        Serial.println("mpu fail");
+    const uint8_t dev_id = mpu.getDeviceID();   // WHO_AM_I bits 6..1
+    const bool is6500 = (dev_id == DEVICE_ID_MPU6500);
+    if (!mpu.testConnection() && !is6500) {
+        Serial.printf("mpu fail who_am_i=0x%02x (MPU6050 = 0x%02x, MPU6500 = 0x%02x)\r\n", (unsigned)dev_id,
+                      (unsigned)DEVICE_ID_MPU6050, (unsigned)DEVICE_ID_MPU6500);
         while (true) delay(1000);
     }
     mpu.setDLPFMode(MPU6050_IMU::MPU6050_DLPF_BW_42);
+    int adlpf = -1;   // MPU6500 only: ACCEL_CONFIG2 low 4 bits (A_FCHOICE_B + A_DLPF_CFG)
+    if (is6500) {
+        mpu_write(MPU6500_ACCEL_CONFIG2, MPU6500_A_DLPF_44HZ);
+        int v = mpu_read(MPU6500_ACCEL_CONFIG2);
+        adlpf = v < 0 ? -1 : (v & 0x0F);
+    }
     int dlpf = mpu.getDLPFMode();
     int accel = mpu.getFullScaleAccelRange();
     int gyro = mpu.getFullScaleGyroRange();
-    if (dlpf != MPU6050_IMU::MPU6050_DLPF_BW_42 || accel != MPU6050_IMU::MPU6050_ACCEL_FS_2 || gyro != MPU6050_IMU::MPU6050_GYRO_FS_250) {
-        Serial.printf("config fail dlpf=%d accel=%d gyro=%d\r\n", dlpf, accel, gyro);
+    if (dlpf != MPU6050_IMU::MPU6050_DLPF_BW_42 || accel != MPU6050_IMU::MPU6050_ACCEL_FS_2 || gyro != MPU6050_IMU::MPU6050_GYRO_FS_250 ||
+        (is6500 && adlpf != MPU6500_A_DLPF_44HZ)) {
+        Serial.printf("config fail chip=%s dlpf=%d accel=%d gyro=%d adlpf=%d\r\n", is6500 ? "MPU6500" : "MPU6050", dlpf, accel, gyro, adlpf);
         while (true) delay(1000);
     }
-    Serial.printf("config ok dlpf=%d accel=%d gyro=%d\r\n", dlpf, accel, gyro);
+    Serial.printf("config ok chip=%s dlpf=%d accel=%d gyro=%d%s\r\n", is6500 ? "MPU6500" : "MPU6050", dlpf, accel, gyro,
+                  is6500 ? " adlpf=3 (44.8 Hz)" : "");
+#endif
+#ifdef AE_TFLM
+    if (!ae_tflm_init()) {
+        Serial.println("tflm fail: the autoencoder falls back to the hand-written int8 kernel");
+    } else if (g_ae_tflm.in_scale != AE_IN_SCALE || g_ae_tflm.in_zp != AE_IN_ZP || g_ae_tflm.out_scale != AE_OUT_SCALE ||
+               g_ae_tflm.out_zp != AE_OUT_ZP) {
+        Serial.println("tflm warning: quantisation parameters differ from ae_model.h");
+    }
+    Serial.println("# T,tflm_windows,invoke_us,invoke_us_avg,invoke_us_max,arena_used,mismatches_vs_c_kernel,ae_ratio");
 #endif
 #if SYNC_PIN >= 0
     pinMode(SYNC_PIN, OUTPUT);

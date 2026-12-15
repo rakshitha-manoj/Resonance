@@ -93,6 +93,25 @@ void setup() {
         Serial.printf("ae us int8 kernel avg=%u max=%u, quantise+kernel+score avg=%u max=%u (sink %.3f)\r\n",
                       (unsigned)(k_sum / AE_ST_N), (unsigned)k_max, (unsigned)(s_sum / AE_ST_N), (unsigned)s_max, (double)sink);
     }
+#ifdef AE_TFLM
+    {
+        /* TensorFlow Lite Micro on the same vectors: parity with the TFLite reference outputs, and invoke latency */
+        if (ae_tflm_init()) {
+            int bad = 0;
+            for (int i = 0; i < AE_ST_N; i++) {
+                int8_t y[AE_N_IN];
+                if (!ae_tflm_run(ae_st_in[i], y)) { bad = -1; break; }
+                for (int j = 0; j < AE_N_IN; j++)
+                    if (y[j] != ae_st_out[i][j]) bad++;
+            }
+            Serial.printf("tflm parity %d vectors, %d int8 mismatches -> %s\r\n", AE_ST_N, bad, bad ? "FAIL" : "PASS");
+            Serial.printf("tflm us invoke avg=%u max=%u arena used=%u of %d B\r\n", (unsigned)(g_ae_tflm.invoke_us_sum / g_ae_tflm.windows),
+                          (unsigned)g_ae_tflm.invoke_us_max, (unsigned)g_ae_tflm.arena_used, AE_TFLM_ARENA);
+            g_ae_tflm = AeTflmStats{};   /* keep the counters below to the pipeline windows */
+            g_ae_tflm.ok = 1;
+        }
+    }
+#endif
     {
         /* FULL slave pipeline per window = what SlaveNode::deliver_window runs between the last sample and the poll:
            features_ex (one az DFT) + gx kurtosis + spec_bands + AE commissioning / int8 score + spec_zoom + f1 tracker (ring mean,

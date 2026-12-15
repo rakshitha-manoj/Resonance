@@ -73,11 +73,25 @@ static inline void ae_run_int8(const int8_t *in, int8_t *out) {
 
 static inline float ae_deq(int8_t q) { return (float)((int32_t)q - AE_OUT_ZP) * AE_OUT_SCALE; }
 
+#ifdef AE_TFLM
+#include "ae_tflm.h"
+#endif
+
 /* score = mean squared error between the normalised input z and the dequantised reconstruction */
 static inline float ae_score_z(const float *z) {
     int8_t q[AE_N_IN], y[AE_N_IN];
     for (int i = 0; i < AE_N_IN; i++) q[i] = ae_quant_in(z[i]);
     ae_run_int8(q, y);
+#ifdef AE_TFLM
+    /* TFLite Micro scores the window; the hand-written kernel's output y is the cross-check */
+    int8_t yt[AE_N_IN];
+    if (ae_tflm_run(q, yt)) {
+        for (int i = 0; i < AE_N_IN; i++) {
+            if (yt[i] != y[i]) g_ae_tflm.mismatches++;
+            y[i] = yt[i];
+        }
+    }
+#endif
     float s = 0.0f;
     for (int i = 0; i < AE_N_IN; i++) {
         float d = z[i] - ae_deq(y[i]);

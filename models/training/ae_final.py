@@ -53,6 +53,10 @@ def main():
     ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--reuse", action="store_true", help="reuse models/tinyml/ae_float.keras (skip training)")
+    ap.add_argument("--per-channel", action="store_true",
+                    help="per-output-channel weight scales for the dense layers (TF's default). The deployed model is per-tensor:"
+                         " TensorFlow Lite Micro's FULLY_CONNECTED kernel in the ESP32 library (Chirale_TensorFLowLite 2.0, CMSIS-NN"
+                         " path) applies one output multiplier per layer, so a per-channel model gives wrong outputs there")
     a = ap.parse_args()
     hidden = tuple(int(x) for x in a.hidden.split(","))
     t0 = time.time()
@@ -81,6 +85,8 @@ def main():
     conv.target_spec.supported_ops = [tf.lite.OpsSet.TFLITE_BUILTINS_INT8]
     conv.inference_input_type = tf.int8
     conv.inference_output_type = tf.int8
+    if not a.per_channel:
+        conv._experimental_disable_per_channel_quantization_for_dense_layers = True
     blob = conv.convert()
     (OUT / "ae_int8.tflite").write_bytes(blob)
     (OUT / "ae_norm.json").write_text(json.dumps({"design": a.design, "floor_frac": T.FLOOR_FRAC, "floor": [float(x) for x in floor], "n_in": int(nin)}, indent=1))

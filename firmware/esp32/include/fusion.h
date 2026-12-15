@@ -54,6 +54,11 @@
 // DamageEvent whose baseline_slave is 1 or 2 (JSON damage line, state BASELINE). f1_0, the AE normaliser and the b baseline are RAM-only.
 // Master restart: a report or advance with a superframe number below the next unclosed one restarts the stream (superframe
 // numbering restarts), keeping baselines. A jump of more than MAX_CATCHUP_SF superframes is skipped, not replayed.
+// Single-sensor mode (Config::single = 1 or 2, a bench / prototype setting; 0 = the normal two-sensor design): only that slave
+// is used. Reports from the other slave are rejected (stats.rejected_reports), commissioning needs only this slave's baseline,
+// a superframe closes when the master finishes polling it (as with one slave DEAD: the master still polls the other slave, so
+// closing on this slave's report would make the rest of the superframe look like a master restart), and every decision is the one-report case above: LOCAL(single) or AMBIENT,
+// with degraded = single (BUILDING needs two floors and is never output). DAMAGE is fed by this slave alone.
 #include <stdint.h>
 #include <stddef.h>
 #include "net_proto.h"
@@ -97,9 +102,16 @@ struct Config {
     uint8_t debounce;        // k >= 1
     float T_b;               // rule f only: std-ratio threshold of the b part (T is then the AE threshold)
     float gate;              // rule f only: az_std < gate => AE flag false
+    uint8_t single;          // 0 = both slaves; 1 or 2 = single-sensor mode, only that slave is used (see the header comment)
 };
 static inline Config chosen_config() {
-    Config c = {CHOSEN_RULE, CHOSEN_T, CHOSEN_USE_RAW, (uint8_t)COMMISSION_WINDOWS, STATUS_EVERY_SF, CHOSEN_DEBOUNCE, CHOSEN_T_B, CHOSEN_AE_GATE};
+    Config c = {CHOSEN_RULE, CHOSEN_T, CHOSEN_USE_RAW, (uint8_t)COMMISSION_WINDOWS, STATUS_EVERY_SF, CHOSEN_DEBOUNCE, CHOSEN_T_B, CHOSEN_AE_GATE, 0};
+    return c;
+}
+// The chosen configuration with only slave `slave` (1 or 2) in use.
+static inline Config single_sensor_config(uint8_t slave) {
+    Config c = chosen_config();
+    c.single = slave;
     return c;
 }
 
@@ -181,7 +193,10 @@ struct Stats {
 
 class Fusion {
 public:
-    explicit Fusion(Sink *sink = nullptr, const Config &c = chosen_config()) : sink_(sink), cfg_(c) { reset(); }
+    explicit Fusion(Sink *sink = nullptr, const Config &c = chosen_config()) : sink_(sink), cfg_(c) {
+        if (cfg_.single > 2) cfg_.single = 0;
+        reset();
+    }
 
     void set_sink(Sink *s) { sink_ = s; }
 
@@ -196,7 +211,7 @@ public:
             dmg_absent_[i] = 0;
             comm_ever_[i] = comm_now_[i] = false;
         }
-        dmg_set_ = 3;
+        dmg_set_ = cfg_.single ? (uint8_t)(1 << (cfg_.single - 1)) : 3;
         dmg_init_default(&dmg_);
         clear_stream();
         started_ = false;
@@ -244,7 +259,7 @@ public:
     // F1_VALID && F1_COMMISSIONED => f1_drop finite. Inconsistent input is downgraded (flag dropped, counted), never used.
     void on_report_ex(uint8_t slave, uint32_t sf, const SlaveIn &in, uint64_t now) {
         float f0 = in.f0;
-        if (slave < 1 || slave > 2 || !net::finite_f(f0) || f0 < 0.0f) {
+        if (slave < 1 || slave > 2 || !net::finite_f(f0) || f0 < 0.0f || (cfg_.single && slave != cfg_.single)) {
             stats_.rejected_reports++;
             return;
         }
@@ -305,7 +320,7 @@ public:
     }
 
     const Config &config() const { return cfg_; }
-    bool commissioned() const { return base_ok_[0] && base_ok_[1]; }
+    bool commissioned() const { return cfg_.single ? base_ok_[cfg_.single - 1] : (base_ok_[0] && base_ok_[1]); }
     bool baseline_ok(uint8_t slave) const { return base_ok_[slave - 1]; }
     float baseline(uint8_t slave) const { return base_[slave - 1]; }
     bool slave_alive(uint8_t slave) const { return alive_[slave - 1]; }
