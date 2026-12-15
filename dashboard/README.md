@@ -2,11 +2,7 @@
 
 A single page, `index.html`: inline CSS and JS, no build step, works offline. Nothing leaves your computer unless you click "MQTT live: connect" (the only source that talks to a network). The one vendored library, `vendor/mqtt.min.js` (MQTT.js 5.10.4, MIT, see `vendor/README.md`), is used only by that source; without it the rest of the page is unchanged.
 
-This page also has two panels for the boards themselves, fed by the same lines from every source (USB, MQTT, a log file or a demo):
-- **Boards: master and sensor nodes**: is each sensor connected to the master, when did it last report, how many reports arrive, its vibration level and whether it is detecting.
-- **Floor by floor**: the building drawn floor by floor; each floor moves with its vibration level and turns green / amber / red. Floors without a sensor are estimated and drawn hatched.
-
-Logs without per-report R lines (JSONL files, MQTT) give the vibration level as the learned normal level × the ratio. For a full-screen version of these panels, open `status/status.html`: see [status/README.md](status/README.md). The "Network status" button at the top of this page opens it.
+For a live view of the boards themselves (is each sensor connected to the master, is it shaking, what did the master decide), open `status/status.html` instead: see [status/README.md](status/README.md). The "Network status" button at the top of this page opens it.
 
 ## Open it
 
