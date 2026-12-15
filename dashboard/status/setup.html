@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resonance: setting up the boards</title>
+<style>
+:root {
+  --bg: #f4f6fa; --panel: #ffffff; --ink: #1f2937; --muted: #5b6573; --line: #dde3ec; --soft: #eef2f7;
+  --navy: #0c5394; --navy-ink: #ffffff; --ok: #2e7d32; --warn: #a46200; --warn-bg: #fff3dc;
+  --w-red: #d93025; --w-black: #374151; --w-blue: #1a73e8; --w-yellow: #e0a800;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11161d; --panel: #1a212b; --ink: #e6e9ee; --muted: #9aa5b3; --line: #2b3542; --soft: #222b36;
+    --navy: #6aa8e6; --navy-ink: #0d1520; --ok: #6cc070; --warn: #f0b44c; --warn-bg: #33291a;
+    --w-red: #ff6b60; --w-black: #c3cad3; --w-blue: #6aa8e6; --w-yellow: #f0c040;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--ink); }
+a { color: var(--navy); }
+header { display: flex; align-items: center; gap: 12px; max-width: 760px; margin: 0 auto; padding: 22px 20px 0; }
+header h1 { font-size: 17px; margin: 0 auto 0 0; font-weight: 600; }
+header h1 span { color: var(--muted); font-weight: 400; }
+.back { font-size: 14px; text-decoration: none; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
+
+/* progress */
+nav.steps { display: flex; gap: 6px; max-width: 760px; margin: 22px auto 0; padding: 0 20px; }
+nav.steps button { flex: 1; border: 0; background: none; padding: 0; cursor: pointer; text-align: left; color: var(--muted); font: inherit; font-size: 12px; }
+nav.steps button::before { content: ""; display: block; height: 4px; border-radius: 4px; background: var(--line); margin-bottom: 7px; transition: background .2s; }
+nav.steps button.done::before, nav.steps button.on::before { background: var(--navy); }
+nav.steps button.on { color: var(--ink); font-weight: 600; }
+
+/* card */
+main { max-width: 760px; margin: 18px auto 40px; padding: 0 20px; }
+.step { display: none; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 34px 38px 30px; }
+.step.on { display: block; animation: in .25s ease-out; }
+@keyframes in { from { transform: translateY(6px); } to { transform: none; } }
+.kicker { font-size: 13px; font-weight: 600; color: var(--navy); letter-spacing: .06em; text-transform: uppercase; }
+.step h2 { font-size: 28px; line-height: 1.2; margin: 6px 0 8px; }
+.lead { color: var(--muted); margin: 0 0 24px; font-size: 17px; }
+.step ol, .step ul { margin: 0; padding-left: 22px; } .step li { margin: 8px 0; }
+.step ol.big { list-style: none; padding: 0; counter-reset: n; }
+.step ol.big li { counter-increment: n; display: flex; gap: 14px; align-items: baseline; margin: 14px 0; }
+.step ol.big li::before { content: counter(n); flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--soft); color: var(--navy); font-weight: 700; font-size: 14px; display: grid; place-items: center; transform: translateY(5px); }
+.muted { color: var(--muted); font-size: 14px; }
+code { font: 14px ui-monospace, Consolas, monospace; background: var(--soft); border-radius: 6px; padding: 1px 6px; }
+.tip { background: var(--warn-bg); border-radius: 12px; padding: 14px 18px; margin-top: 22px; font-size: 15px; }
+.tip b:first-child { color: var(--warn); }
+
+.choice { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 22px; }
+.choice div { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+.choice h3 { margin: 0 0 8px; font-size: 15px; }
+.choice p { margin: 4px 0; font-size: 14px; color: var(--muted); }
+.choice p code { color: var(--ink); }
+
+.cmd { display: flex; align-items: center; gap: 10px; background: var(--soft); border-radius: 12px; padding: 12px 14px; margin: 10px 0 4px; }
+.cmd code { background: none; padding: 0; flex: 1; overflow-x: auto; white-space: nowrap; }
+.cmd button { flex: none; font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+.cmdlabel { font-size: 14px; color: var(--muted); margin-top: 16px; }
+
+svg.wiring { width: 100%; height: auto; display: block; margin: 4px 0 18px; }
+svg.wiring .board { fill: var(--soft); stroke: var(--line); stroke-width: 2; }
+svg.wiring .title { fill: var(--ink); font-size: 15px; font-weight: 700; text-anchor: middle; }
+svg.wiring .sub { fill: var(--muted); font-size: 12px; text-anchor: middle; }
+svg.wiring .pin { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+svg.wiring .pl { fill: var(--ink); font-size: 14px; font-weight: 600; }
+svg.wiring path { fill: none; stroke-width: 4; stroke-linecap: round; }
+.rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.rules div { background: var(--soft); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+.rules b { display: block; margin-bottom: 2px; }
+
+details { border-top: 1px solid var(--line); padding: 12px 0; }
+details:last-of-type { border-bottom: 1px solid var(--line); }
+summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--muted); font-weight: 400; font-size: 20px; line-height: 1; }
+details[open] summary::after { content: "–"; }
+details p { margin: 8px 0 2px; color: var(--muted); font-size: 15px; }
+details table { border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+details td { padding: 4px 14px 4px 0; }
+
+.nav { display: flex; justify-content: space-between; align-items: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line); }
+.nav button, .nav a.btn { font: inherit; font-size: 15px; padding: 10px 20px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; text-decoration: none; }
+.nav .primary { background: var(--navy); border-color: var(--navy); color: var(--navy-ink); font-weight: 600; }
+.nav button:disabled { visibility: hidden; }
+.count { color: var(--muted); font-size: 14px; }
+
+@media (max-width: 640px) {
+  .step { padding: 24px 20px; } .step h2 { font-size: 23px; }
+  .choice, .rules { grid-template-columns: 1fr; }
+  nav.steps button { font-size: 0; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Resonance <span>· setting up the boards</span></h1>
+  <a class="back" href="status.html">Open the Hardware dashboard &rarr;</a>
+</header>
+
+<nav class="steps" aria-label="Setup steps"></nav>
+
+<main>
+  <section class="step" data-name="Parts">
+    <div class="kicker">Step 1</div>
+    <h2>What you need</h2>
+    <p class="lead">A few boards, one sensor per floor you want to measure, and a laptop.</p>
+    <ul>
+      <li><b>ESP32 boards</b>: 2 or 3 (one is the master, the others carry a sensor)</li>
+      <li><b>MPU6050 sensor</b>: one per sensor board</li>
+      <li><b>4 jumper wires</b> per sensor board</li>
+      <li><b>A USB data cable</b>. Some cables only charge: if the laptop never sees the board, try another cable.</li>
+    </ul>
+    <div class="choice">
+      <div><h3>2 boards (1 sensor)</h3><p>Master: <code>master_proto_1s</code></p><p>Sensor: <code>slave1</code></p></div>
+      <div><h3>3 boards (2 sensors)</h3><p>Master: <code>master_proto</code></p><p>Sensors: <code>slave1</code>, <code>slave2</code></p></div>
+    </div>
+    <p class="muted" style="margin-top:12px">These are the firmware names you will flash in step 4.</p>
+  </section>
+
+  <section class="step" data-name="Software">
+    <div class="kicker">Step 2</div>
+    <h2>Install the software</h2>
+    <p class="lead">Only once per laptop. The first start of PlatformIO takes a few minutes.</p>
+    <ol class="big">
+      <li><span>Install <b>VS Code</b> from <a href="https://code.visualstudio.com" target="_blank" rel="noopener">code.visualstudio.com</a>.</span></li>
+      <li><span>In VS Code, open Extensions (<code>Ctrl+Shift+X</code>), install <b>PlatformIO IDE</b> and restart.</span></li>
+      <li><span>Open the project folder <code>firmware/esp32</code> (File &rarr; Open Folder).</span></li>
+    </ol>
+    <div class="tip"><b>No COM port when you plug a board in?</b> Install the USB driver for the chip next to its USB socket: <b>CP210x</b> or <b>CH340</b>.</div>
+  </section>
+
+  <section class="step" data-name="Wiring">
+    <div class="kicker">Step 3</div>
+    <h2>Connect the sensor</h2>
+    <p class="lead">Four wires from the MPU6050 to the ESP32. Unplug the USB cable first.</p>
+    <svg class="wiring" viewBox="0 0 640 250" role="img" aria-label="VCC to 3V3, GND to GND, SDA to GPIO 21, SCL to GPIO 22">
+      <rect class="board" x="20" y="20" width="170" height="210" rx="14"/>
+      <text class="title" x="105" y="52">MPU6050</text><text class="sub" x="105" y="70">sensor</text>
+      <rect class="board" x="450" y="20" width="170" height="210" rx="14"/>
+      <text class="title" x="535" y="52">ESP32</text><text class="sub" x="535" y="70">sensor board</text>
+      <g>
+        <circle class="pin" cx="170" cy="100" r="7"/><text class="pl" x="150" y="105" text-anchor="end">VCC</text>
+        <circle class="pin" cx="170" cy="135" r="7"/><text class="pl" x="150" y="140" text-anchor="end">GND</text>
+        <circle class="pin" cx="170" cy="170" r="7"/><text class="pl" x="150" y="175" text-anchor="end">SDA</text>
+        <circle class="pin" cx="170" cy="205" r="7"/><text class="pl" x="150" y="210" text-anchor="end">SCL</text>
+        <circle class="pin" cx="470" cy="100" r="7"/><text class="pl" x="490" y="105">3V3</text>
+        <circle class="pin" cx="470" cy="135" r="7"/><text class="pl" x="490" y="140">GND</text>
+        <circle class="pin" cx="470" cy="170" r="7"/><text class="pl" x="490" y="175">D21</text>
+        <circle class="pin" cx="470" cy="205" r="7"/><text class="pl" x="490" y="210">D22</text>
+      </g>
+      <path d="M177 100 C 320 100, 320 100, 463 100" style="stroke:var(--w-red)"/>
+      <path d="M177 135 C 320 135, 320 135, 463 135" style="stroke:var(--w-black)"/>
+      <path d="M177 170 C 320 170, 320 170, 463 170" style="stroke:var(--w-blue)"/>
+      <path d="M177 205 C 320 205, 320 205, 463 205" style="stroke:var(--w-yellow)"/>
+    </svg>
+    <div class="rules">
+      <div><b>3V3, not 5V</b>Power the sensor from the 3.3 V pin.</div>
+      <div><b>Go by the labels</b>Pin positions differ between boards.</div>
+      <div><b>Solder the pins</b>Loose pins make the sensor drop out.</div>
+    </div>
+    <p class="muted" style="margin-top:16px">Fix the sensor firmly to the floor it measures. The master needs no sensor.</p>
+    <details>
+      <summary>Optional: lights and buzzer on the master</summary>
+      <table>
+        <tr><td>Blue light</td><td>built in, nothing to wire</td></tr>
+        <tr><td>Yellow light (event)</td><td>D26 &rarr; 220 &Omega; resistor &rarr; LED &rarr; GND</td></tr>
+        <tr><td>Red light (damage)</td><td>D25 &rarr; 220 &Omega; resistor &rarr; LED &rarr; GND</td></tr>
+        <tr><td>Buzzer</td><td>D27 and GND</td></tr>
+      </table>
+    </details>
+  </section>
+
+  <section class="step" data-name="Flashing">
+    <div class="kicker">Step 4</div>
+    <h2>Load the firmware</h2>
+    <p class="lead">One board at a time, in the PlatformIO terminal in VS Code. Replace <code>COM3</code> with your board's port (<code>pio device list</code> shows it).</p>
+    <div class="cmdlabel">The board <b>with</b> the sensor</div>
+    <div class="cmd"><code>pio run -e slave1 -t upload --upload-port COM3</code><button type="button">Copy</button></div>
+    <div class="cmdlabel">The master (2 boards in all; use <code>master_proto</code> for 3)</div>
+    <div class="cmd"><code>pio run -e master_proto_1s -t upload --upload-port COM3</code><button type="button">Copy</button></div>
+    <div class="tip"><b>Stuck at "Connecting..."?</b> Hold the <b>BOOT</b> button, tap <b>EN</b>, and keep holding BOOT until the upload starts writing. Then press EN once.</div>
+  </section>
+
+  <section class="step" data-name="Start">
+    <div class="kicker">Step 5</div>
+    <h2>Start it up</h2>
+    <p class="lead">Do this every time you run the system.</p>
+    <ol class="big">
+      <li><span><b>Power the sensor board</b> (laptop, charger or power bank) and keep it still.</span></li>
+      <li><span><b>Plug the master</b> into this laptop.</span></li>
+      <li><span>Double-click <b>Hardware dashboard</b> in the project folder, click <b>Connect master (USB)</b> and pick the port.</span></li>
+      <li><span>Wait about <b>30 seconds</b> while it says <b>Calibrating</b>.</span></li>
+      <li><span><b>Tap the desk.</b> The screen shows <b>Vibration detected</b> within a few seconds.</span></li>
+    </ol>
+    <div class="nav" style="border:0;margin-top:10px;padding-top:0"><span></span><a class="btn primary" href="status.html">Open the Hardware dashboard</a></div>
+  </section>
+
+  <section class="step" data-name="Problems">
+    <div class="kicker">Step 6</div>
+    <h2>If something goes wrong</h2>
+    <p class="lead">The usual problems and their fixes.</p>
+    <details><summary>The laptop does not see the board</summary><p>Try another USB cable (some only charge), then install the CP210x or CH340 driver.</p></details>
+    <details><summary>Upload stuck at "Connecting..."</summary><p>Hold BOOT, tap EN, keep holding BOOT until it starts writing.</p></details>
+    <details><summary>The sensor board prints <code>mpu fail</code></summary><p>The sensor is not making contact. Check the four wires (SDA to D21, SCL to D22), solder the pins, and press EN.</p></details>
+    <details><summary>"Port busy" on the dashboard</summary><p>Another program is using the port. Close the PlatformIO or Arduino serial monitor.</p></details>
+    <details><summary>A sensor says "not answering"</summary><p>Check that the sensor board has power and was flashed with <code>slave1</code> / <code>slave2</code>. With 2 boards, the master must use <code>master_proto_1s</code>.</p></details>
+    <details><summary>It stays on "Calibrating"</summary><p>Something moved in the first 30 seconds. Keep still and press the master's EN button.</p></details>
+    <details><summary>A DAMAGE alarm on a desk</summary><p>Expected: the damage check needs a structure that sways. Restart the master to clear it.</p></details>
+    <p class="muted" style="margin-top:18px">More detail: <code>docs/first_time_setup.md</code> in the project folder.</p>
+  </section>
+
+  <div class="nav">
+    <button type="button" id="prev">&larr; Back</button>
+    <span class="count" id="count"></span>
+    <button type="button" id="next" class="primary">Next &rarr;</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  var steps = [].slice.call(document.querySelectorAll(".step")), nav = document.querySelector("nav.steps");
+  var prev = document.getElementById("prev"), next = document.getElementById("next"), count = document.getElementById("count");
+  var tabs = steps.map(function (s, i) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = s.dataset.name;
+    b.addEventListener("click", function () { go(i); }); nav.appendChild(b); return b;
+  });
+  var cur = 0;
+  function go(i) {
+    cur = Math.max(0, Math.min(steps.length - 1, i));
+    steps.forEach(function (s, k) { s.classList.toggle("on", k === cur); });
+    tabs.forEach(function (b, k) { b.classList.toggle("on", k === cur); b.classList.toggle("done", k < cur); if (k === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
+    prev.disabled = cur === 0;
+    next.textContent = cur === steps.length - 1 ? "Done" : "Next →";
+    count.textContent = (cur + 1) + " of " + steps.length;
+    if (location.hash !== "#" + (cur + 1)) history.replaceState(null, "", "#" + (cur + 1));
+    window.scrollTo({ top: 0 });
+  }
+  prev.addEventListener("click", function () { go(cur - 1); });
+  next.addEventListener("click", function () { if (cur === steps.length - 1) location.href = "status.html"; else go(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if (e.target.closest && e.target.closest("summary, input, textarea")) return;
+    if (e.key === "ArrowRight") go(cur + 1); else if (e.key === "ArrowLeft") go(cur - 1);
+  });
+  [].forEach.call(document.querySelectorAll(".cmd button"), function (b) {
+    b.addEventListener("click", function () {
+      var t = b.previousElementSibling.textContent;
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = "Copied"; }, function () { b.textContent = "Select and copy"; });
+      setTimeout(function () { b.textContent = "Copy"; }, 1600);
+    });
+  });
+  go((parseInt(location.hash.slice(1), 10) || 1) - 1);
+  window.addEventListener("hashchange", function () { var i = (parseInt(location.hash.slice(1), 10) || 1) - 1; if (i !== cur) go(i); });
+})();
+</script>
+</body>
+</html>
