@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resonance: live network status</title>
+<style>
+:root {
+  --bg: #f4f6fa; --panel: #ffffff; --ink: #1f2937; --muted: #5b6573; --line: #dde3ec;
+  --navy: #0c5394; --ok: #2e7d32; --ok-bg: #e7f4e8; --warn: #a46200; --warn-bg: #fff3dc;
+  --bad: #b3261e; --bad-bg: #fde8e6; --alert: #b3261e; --alert-bg: #fde8e6; --info: #0c5394; --info-bg: #e6eef8;
+  --idle: #5b6573; --idle-bg: #eceff3; --unused: #9aa3ae;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11161d; --panel: #1a212b; --ink: #e6e9ee; --muted: #9aa5b3; --line: #2b3542;
+    --navy: #6aa8e6; --ok: #6cc070; --ok-bg: #1c2e1f; --warn: #f0b44c; --warn-bg: #33291a;
+    --bad: #ff7a70; --bad-bg: #3a1f1d; --alert: #ff7a70; --alert-bg: #3a1f1d; --info: #6aa8e6; --info-bg: #1b2838;
+    --idle: #9aa5b3; --idle-bg: #232b36; --unused: #5d6773;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--ink); }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 22px; background: var(--panel); border-bottom: 1px solid var(--line); }
+header h1 { font-size: 19px; margin: 0 auto 0 0; }
+header h1 span { color: var(--muted); font-weight: 400; }
+button { font: inherit; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+button.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+button:disabled { opacity: .5; cursor: default; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--idle-bg); color: var(--idle); }
+.pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.lv-ok { background: var(--ok-bg); color: var(--ok); } .lv-warn { background: var(--warn-bg); color: var(--warn); }
+.lv-bad { background: var(--bad-bg); color: var(--bad); } .lv-alert { background: var(--alert-bg); color: var(--alert); }
+.lv-info { background: var(--info-bg); color: var(--info); } .lv-idle { background: var(--idle-bg); color: var(--idle); }
+main { padding: 18px 22px 30px; display: grid; gap: 16px; max-width: 1400px; margin: 0 auto; }
+#banner { border-radius: 14px; padding: 16px 22px; display: flex; align-items: center; gap: 18px; }
+#banner .big { font-size: 26px; font-weight: 700; }
+#banner .detail { font-size: 15px; opacity: .9; }
+#banner .source { margin-left: auto; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+.lv-alert#banner .big, .lv-bad#banner .big { animation: blink 1s steps(2, start) infinite; }
+@keyframes blink { 50% { opacity: .55; } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 10px; }
+.row { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+@media (max-width: 1000px) { .row, .cards { grid-template-columns: 1fr; } }
+#topo { width: 100%; height: auto; display: block; }
+#topo .node rect { fill: var(--panel); stroke: var(--line); stroke-width: 2; }
+#topo .node text { fill: var(--ink); font-size: 15px; font-weight: 700; text-anchor: middle; }
+#topo .node text.sub { font-size: 12px; font-weight: 500; fill: var(--muted); }
+#topo .link { stroke-width: 5; fill: none; stroke-linecap: round; }
+#topo .link.ok { stroke: var(--ok); stroke-dasharray: 10 9; animation: flow 1.2s linear infinite; }
+#topo .link.late { stroke: var(--warn); stroke-dasharray: 4 10; }
+#topo .link.dead { stroke: var(--bad); stroke-dasharray: 2 12; }
+#topo .link.waiting { stroke: var(--idle); stroke-dasharray: 2 12; }
+#topo .link.unused { stroke: var(--unused); stroke-dasharray: 1 14; opacity: .6; }
+#topo .link.usb.live { stroke: var(--navy); stroke-dasharray: 10 9; animation: flow 1.2s linear infinite reverse; }
+#topo .link.usb.quiet, #topo .link.usb.nodata { stroke: var(--idle); stroke-dasharray: 2 12; }
+@keyframes flow { to { stroke-dashoffset: -38; } }
+#topo .packet { fill: var(--navy); }
+#topo .linklabel { font-size: 12px; font-weight: 700; text-anchor: middle; }
+#topo .shake { fill: none; stroke: var(--alert); stroke-width: 3; opacity: 0; }
+#topo .node.detecting .shake { animation: ripple 1s ease-out infinite; }
+#topo .node.detecting rect { stroke: var(--alert); }
+#topo .node.st-ok rect { stroke: var(--ok); } #topo .node.st-dead rect { stroke: var(--bad); }
+#topo .node.st-unused { opacity: .45; }
+@keyframes ripple { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35); } }
+#topo .shake { transform-box: fill-box; transform-origin: center; }
+.card h3 { margin: 0 0 8px; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 14px; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; font-variant-numeric: tabular-nums; }
+.meter { position: relative; height: 16px; border-radius: 8px; background: var(--idle-bg); overflow: hidden; margin: 8px 0 2px; }
+.meter .fill { position: absolute; inset: 0 auto 0 0; background: var(--ok); transition: width .3s; }
+.meter .fill.hot { background: var(--alert); }
+.meter .mark { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); opacity: .6; }
+.meter-legend { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+.progress { height: 6px; border-radius: 3px; background: var(--idle-bg); overflow: hidden; margin-top: 3px; }
+.progress div { height: 100%; background: var(--navy); }
+#chart { width: 100%; height: 230px; display: block; }
+.legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; }
+#events { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; font-size: 14px; }
+#events li { display: flex; gap: 10px; padding: 6px 2px; border-bottom: 1px solid var(--line); }
+#events li time { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 64px; }
+#events li .dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 6px; flex: none; background: currentColor; }
+#events li.ev-ok { color: var(--ok); } #events li.ev-bad, #events li.ev-alert { color: var(--bad); }
+#events li.ev-warn { color: var(--warn); } #events li.ev-info { color: var(--info); }
+#events li span { color: var(--ink); }
+details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+#console { font: 12px/1.4 ui-monospace, Consolas, monospace; max-height: 220px; overflow: auto; white-space: pre; margin: 8px 0 0; color: var(--muted); }
+#note { font-size: 13px; color: var(--muted); }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Resonance <span>· live network status</span></h1>
+  <span id="usbPill" class="pill lv-idle">not connected</span>
+  <button id="btnConnect" class="primary">Connect master (USB)</button>
+  <button id="btnDisconnect" class="hidden">Disconnect</button>
+  <button id="btnReplay">Replay a log file</button>
+  <input id="fileInput" type="file" accept=".txt,.log,.jsonl,text/plain" class="hidden">
+  <button id="btnDemo">Demo</button>
+  <button id="btnSave" disabled>Save captured log</button>
+</header>
+<main>
+  <section id="banner" class="lv-idle">
+    <div><div class="big" id="bannerTitle">Waiting for the master</div><div class="detail" id="bannerDetail">Connect the master board over USB</div></div>
+    <div class="source" id="bannerSource"></div>
+  </section>
+
+  <div class="row">
+    <section class="panel">
+      <h2>Network</h2>
+      <svg id="topo" viewBox="0 0 640 330" role="img" aria-label="Master and sensor node connections">
+        <path id="linkUsb" class="link usb nodata" d="M320 70 L320 22"/>
+        <path id="link1" class="link waiting" d="M285 128 L150 232"/>
+        <path id="link2" class="link waiting" d="M355 128 L490 232"/>
+        <text id="link1Label" class="linklabel" x="190" y="170"></text>
+        <text id="link2Label" class="linklabel" x="450" y="170"></text>
+        <text class="linklabel" x="335" y="44" fill="currentColor" opacity=".6" style="text-anchor:start">USB to this computer</text>
+        <g id="nodeM" class="node"><rect x="230" y="70" width="180" height="62" rx="12"/><text x="320" y="97">Master</text><text class="sub" id="nodeMSub" x="320" y="118">ESP32 coordinator</text></g>
+        <g id="node1" class="node"><rect class="shake" x="60" y="232" width="180" height="62" rx="12"/><rect x="60" y="232" width="180" height="62" rx="12"/><text x="150" y="259">Sensor 1</text><text class="sub" id="node1Sub" x="150" y="280">slave 1</text></g>
+        <g id="node2" class="node"><rect class="shake" x="400" y="232" width="180" height="62" rx="12"/><rect x="400" y="232" width="180" height="62" rx="12"/><text x="490" y="259">Sensor 2</text><text class="sub" id="node2Sub" x="490" y="280">slave 2</text></g>
+      </svg>
+      <div id="note">Lines move while reports arrive. Green: the master hears the sensor every 1.4 s. Amber: reports are late. Red: the sensor stopped answering. A red ring around a sensor: it is detecting vibration.</div>
+    </section>
+    <section class="panel">
+      <h2>Events</h2>
+      <ul id="events"><li class="ev-info"><time>--</time><i class="dot"></i><span>Nothing yet</span></li></ul>
+    </section>
+  </div>
+
+  <div class="cards">
+    <section class="panel card" id="cardM">
+      <h3>Master <span class="pill lv-idle" id="cardMPill">--</span></h3>
+      <dl class="kv">
+        <dt>USB data</dt><dd id="mUsb">--</dd>
+        <dt>Running for</dt><dd id="mUp">--</dd>
+        <dt>Superframe</dt><dd id="mSf">--</dd>
+        <dt>Beacons sent</dt><dd id="mBeacons">--</dd>
+        <dt>Decision</dt><dd id="mClass">--</dd>
+        <dt>Events so far</dt><dd id="mEvents">--</dd>
+        <dt>Restarts seen</dt><dd id="mRestarts">--</dd>
+      </dl>
+    </section>
+    <section class="panel card" id="card1"></section>
+    <section class="panel card" id="card2"></section>
+  </div>
+
+  <section class="panel">
+    <h2>Vibration level (standard deviation of the vertical acceleration, raw counts, log scale)</h2>
+    <canvas id="chart"></canvas>
+    <div class="legend"><span><i style="background:#0c5394"></i>Sensor 1</span><span><i style="background:#d08a00"></i>Sensor 2</span><span><i style="background:#888"></i>Noise gate</span></div>
+  </section>
+
+  <section class="panel">
+    <details><summary>Raw serial output (last 200 lines)</summary><pre id="console"></pre></details>
+  </section>
+</main>
+<script src="status_core.js"></script>
+<script src="status_view.js"></script>
+<script src="status_demo.js"></script>
+<script src="status_app.js"></script>
+</body>
+</html>
