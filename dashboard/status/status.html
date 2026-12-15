@@ -25,7 +25,9 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding
 header h1 { font-size: 19px; margin: 0 auto 0 0; }
 header h1 span { color: var(--muted); font-weight: 400; }
 button { font: inherit; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
-.btnlink { font-size: 15px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); text-decoration: none; }
+.guides { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 18px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.guides a { text-decoration: none; color: var(--muted); font-size: 14px; padding: 6px 13px; border-radius: 999px; }
+.guides a:hover { color: var(--ink); background: var(--bg); }
 button.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
 button:disabled { opacity: .5; cursor: default; }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--idle-bg); color: var(--idle); }
@@ -121,9 +123,13 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
   <input id="fileInput" type="file" accept=".txt,.log,.jsonl,text/plain" class="hidden">
   <button id="btnDemo">Demo</button>
   <button id="btnSave" disabled>Save captured log</button>
-  <a id="btnSetup" class="btnlink" href="setup.html" target="_blank" rel="noopener" title="First-time setup, step by step (opens in a new tab)">Setup guide</a>
-  <a class="btnlink" href="how-it-works.html" target="_blank" rel="noopener" title="How the system works, its architecture and how it was built (opens in a new tab)">How it works</a>
 </header>
+<nav class="guides" aria-label="Guides (open in a new tab)">
+  <a href="how-it-works.html" target="_blank" rel="noopener">How it works</a>
+  <a href="architecture.html" target="_blank" rel="noopener">Architecture</a>
+  <a href="journey.html" target="_blank" rel="noopener">How we built it</a>
+  <a href="setup.html" target="_blank" rel="noopener">Setup</a>
+</nav>
 <main>
   <section id="banner" class="lv-idle">
     <div><div class="big" id="bannerTitle">Waiting for the master</div><div class="detail" id="bannerDetail">Connect the master board over USB</div></div>
