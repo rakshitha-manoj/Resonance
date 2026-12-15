@@ -2,7 +2,7 @@
 
 The Hardware dashboard (`status.html`, opened by double-clicking `Hardware dashboard.bat` in the project folder) is for the real boards. It is separate from the simulation dashboard (`dashboard/index.html`), which is unchanged. It shows, on a laptop screen, what the boards are doing right now. On the boards themselves there is only the master's blue LED.
 
-The **Setup guide** button at the top opens the first-time setup steps right on the page: parts and which firmware to flash, software, MPU6050 wiring, master LEDs, flashing, start-up and troubleshooting. It opens by itself on the first visit; after you close it, it stays closed. The longer version is [docs/first_time_setup.md](../../docs/first_time_setup.md).
+The **Setup guide** button at the top opens `setup.html` in a new tab: a simple six-step walkthrough (parts, software, wiring the sensor, loading the firmware, starting up, fixing problems), one step at a time. The longer version is [docs/first_time_setup.md](../../docs/first_time_setup.md).
 
 - **Master**: is its USB output arriving, how long has it been running, which superframe is it on, how many beacons has it sent.
 - **Each sensor node**: is the master hearing it (connected / reports late / not answering / not fitted), when its last report came, and what share of polls it answered.
@@ -51,5 +51,6 @@ Link states, from the master's clock: **connected** if the last report is at mos
 - `status_view.js`: draws the state into the page
 - `status_app.js`: data sources (Web Serial, replay, demo) and buttons
 - `status_building.js`: the floor-by-floor building view
+- `setup.html`: the step-by-step setup guide
 - `status_demo.js`: the scripted demo
 - `test_status_core.js`: tests on the real captures and edge cases, `node dashboard/status/test_status_core.js`
