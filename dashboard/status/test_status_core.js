@@ -66,6 +66,7 @@ function load(name) {
     check("tapping: ends AMBIENT", st.fusion.cls === "AMBIENT", st.fusion.cls);
     check("tapping: 'vibration stopped' event logged", texts.some(function (t) { return /Vibration stopped/.test(t); }), texts);
     check("tapping: no malformed lines", st.malformed === 0, st.malformed);
+    check("tapping: event already running when the log starts is announced", texts.some(function (t) { return /Vibration detected at sensor 1/.test(t); }), texts);
     var peak = Math.max.apply(null, st.slaves[1].history.map(function (h) { return h.std || 0; }));
     check("tapping: tapping level well above the noise gate", peak > 10 * RS.gate(st), peak);
 })();

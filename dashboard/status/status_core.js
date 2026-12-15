@@ -182,7 +182,8 @@
                 var h = s.history[s.history.length - 1];
                 if (h && h.ratio === null && o["r" + id] !== undefined) h.ratio = o["r" + id];
             });
-            if (o.type === "begin" || (o.type !== "status" && prev !== null && (prev !== f.cls || prevSlave !== f.slave))) {
+            var firstSeenEvent = prev === null && (f.cls === "LOCAL" || f.cls === "BUILDING");   // page connected mid-event
+            if (o.type === "begin" || firstSeenEvent || (o.type !== "status" && prev !== null && (prev !== f.cls || prevSlave !== f.slave))) {
                 if (f.cls === "LOCAL") pushEvent(st, wall, "alert", "Vibration detected at sensor " + f.slave + " (LOCAL event)");
                 else if (f.cls === "BUILDING") pushEvent(st, wall, "alert", "Vibration detected at both sensors (BUILDING event)");
                 else if (f.cls === "AMBIENT" && (prev === "LOCAL" || prev === "BUILDING")) pushEvent(st, wall, "ok", "Vibration stopped, back to AMBIENT");
