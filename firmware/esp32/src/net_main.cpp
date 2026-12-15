@@ -546,6 +546,13 @@ static void run_net_window(uint32_t token) {
 #ifdef SIM_SENSOR
     if (g_sim_shaken != shaken0) Serial.printf("sim: BOOT button shake in %u of %d samples\r\n", (unsigned)(g_sim_shaken - shaken0), (int)WIN_N);
 #endif
+#ifdef AE_TFLM
+    if (g_ae_tflm.windows) {
+        Serial.printf("T,%u,%u,%u,%u,%u,%u,%.3f\r\n", (unsigned)g_ae_tflm.windows, (unsigned)g_ae_tflm.invoke_us_last,
+                      (unsigned)(g_ae_tflm.invoke_us_sum / g_ae_tflm.windows), (unsigned)g_ae_tflm.invoke_us_max,
+                      (unsigned)g_ae_tflm.arena_used, (unsigned)g_ae_tflm.mismatches, (double)r.ae_ratio);
+    }
+#endif
     g_win_count++;
 }
 
@@ -671,6 +678,15 @@ void setup() {
     }
     Serial.printf("config ok chip=%s dlpf=%d accel=%d gyro=%d%s\r\n", is6500 ? "MPU6500" : "MPU6050", dlpf, accel, gyro,
                   is6500 ? " adlpf=3 (44.8 Hz)" : "");
+#endif
+#ifdef AE_TFLM
+    if (!ae_tflm_init()) {
+        Serial.println("tflm fail: the autoencoder falls back to the hand-written int8 kernel");
+    } else if (g_ae_tflm.in_scale != AE_IN_SCALE || g_ae_tflm.in_zp != AE_IN_ZP || g_ae_tflm.out_scale != AE_OUT_SCALE ||
+               g_ae_tflm.out_zp != AE_OUT_ZP) {
+        Serial.println("tflm warning: quantisation parameters differ from ae_model.h");
+    }
+    Serial.println("# T,tflm_windows,invoke_us,invoke_us_avg,invoke_us_max,arena_used,mismatches_vs_c_kernel,ae_ratio");
 #endif
 #if SYNC_PIN >= 0
     pinMode(SYNC_PIN, OUTPUT);
