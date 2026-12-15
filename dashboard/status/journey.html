@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resonance: how we built it</title>
+<link rel="stylesheet" href="guide.css">
+<style>
+.tl { list-style: none; margin: 0; padding: 0; position: relative; }
+.tl::before { content: ""; position: absolute; left: 115px; top: 8px; bottom: 8px; width: 2px; background: var(--line); }
+.tl > li { display: grid; grid-template-columns: 100px 32px 1fr; gap: 0 0; margin: 0 0 30px; }
+.tl > li:last-child { margin-bottom: 0; }
+.tl .when { text-align: right; padding-right: 14px; font-size: 14px; font-weight: 600; color: var(--muted); padding-top: 2px; }
+.tl .pin { width: 16px; height: 16px; border-radius: 50%; margin: 5px 0 0 8px; border: 3px solid var(--panel); box-shadow: 0 0 0 2px var(--line); z-index: 1; }
+.tl .tag { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.tl h3 { margin: 2px 0 6px; font-size: 20px; }
+.tl p { margin: 0; color: var(--muted); }
+.tl ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); } .tl li li { margin: 3px 0; }
+.p1 { background: var(--c1); } .t1 { color: var(--c1); }
+.p2 { background: var(--c4); } .t2 { color: var(--c4); }
+.p3 { background: var(--c2); } .t3 { color: var(--c2); }
+.p4 { background: var(--c3); } .t4 { color: var(--c3); }
+.phases { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.phases div { border-radius: 12px; padding: 14px; background: var(--soft); font-size: 14px; }
+.phases b { display: block; font-size: 15px; }
+.phases i { display: block; width: 28px; height: 4px; border-radius: 4px; margin-bottom: 10px; }
+.team { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.team div { background: var(--soft); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+.team b { display: block; font-size: 15px; }
+.team span { color: var(--muted); }
+@media (max-width: 760px) {
+  .phases, .team { grid-template-columns: 1fr 1fr; }
+  .tl::before { left: 15px; } .tl > li { grid-template-columns: 32px 1fr; } .tl .when { grid-column: 2; text-align: left; padding: 0; order: -1; }
+  .tl .pin { grid-row: 1 / span 2; margin-left: 8px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="in">
+  <a class="brand" href="how-it-works.html">Resonance <span>· guides</span></a>
+  <a class="tab" href="how-it-works.html">How it works</a>
+  <a class="tab" href="architecture.html">Architecture</a>
+  <a class="tab" href="journey.html" aria-current="page">How we built it</a>
+  <a class="tab" href="setup.html">Setup</a>
+  <a class="dash" href="status.html">Hardware dashboard</a>
+</div></header>
+
+<main class="page">
+  <div class="hero">
+    <div class="kicker">How we built it</div>
+    <h1>Three months, from one simulated sensor to real boards</h1>
+    <p>We started in simulation, where every idea could be tested on hundreds of virtual buildings, then moved the same code onto real ESP32 boards.</p>
+  </div>
+
+  <section class="card">
+    <h2>Four stages</h2>
+    <div class="phases">
+      <div><i class="p1"></i><b>One sensor</b>Read, classify, verify in a simulator</div>
+      <div><i class="p2"></i><b>A network</b>Three boards that talk and decide together</div>
+      <div><i class="p3"></i><b>TinyML and damage</b>A neural network and a frequency alarm</div>
+      <div><i class="p4"></i><b>Real hardware</b>Boards, sensors, dashboards</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>The timeline</h2>
+    <p class="lead">Dates are from the project's commit history (2026).</p>
+    <ol class="tl">
+      <li><div class="when">18 Sep</div><div class="pin p1"></div><div><div class="tag t1">Start</div><h3>Project set up</h3><p>Goal: notice unusual vibration in a building, on the device itself, cheaply.</p></div></li>
+      <li><div class="when">Oct</div><div class="pin p1"></div><div><div class="tag t1">One sensor · phases 1 to 5</div><h3>A single node that classifies vibration</h3><ul>
+        <li>Streamed the MPU6050 in the Wokwi ESP32 simulator</li>
+        <li>Generated a synthetic dataset: normal, abnormal, faulty (6,000 windows)</li>
+        <li>Chose a tiny decision tree: 11 nodes, 110 bytes, about 93 % accurate</li>
+        <li>Ran it on the simulated ESP32, matching Python exactly</li></ul></div></li>
+      <li><div class="when">11 Nov</div><div class="pin p2"></div><div><div class="tag t2">A network · R1 to R6</div><h3>Three boards that work as one</h3><ul>
+        <li>Designed the radio protocol: beacons, polls, 1.4 s cycles</li>
+        <li>Built a PC network simulator to test it without boards</li>
+        <li>Wrote the master's rules: local or building-wide</li>
+        <li>First browser dashboard</li></ul></div></li>
+      <li><div class="when">12 to 16 Nov</div><div class="pin p2"></div><div><div class="tag t2">Hardware groundwork</div><h3>Sensors, packets and clocks</h3><ul>
+        <li>One driver interface for several accelerometers, and a noise comparison of four sensor chips</li>
+        <li>Packet format and time synchronisation between nodes</li>
+        <li>Multi-board network simulation with test scenarios</li></ul></div></li>
+      <li><div class="when">21 Nov</div><div class="pin p3"></div><div><div class="tag t3">TinyML and damage</div><h3>A neural network on the chip</h3><ul>
+        <li>Spectral front end shared by all detectors</li>
+        <li>Natural-frequency tracker and the DAMAGE alarm</li>
+        <li>8-bit autoencoder; its C code matches TensorFlow Lite exactly on 10,000 test inputs</li>
+        <li>Wrote down the test plan <i>before</i> running it, then scored once: the neural network was kept</li>
+        <li>Cloud layer: MQTT, alerts, a cloud demo</li></ul></div></li>
+      <li><div class="when">22 to 24 Nov</div><div class="pin p3"></div><div><div class="tag t3">Showing it</div><h3>Digital twin and report</h3><ul>
+        <li>Interactive digital twin: damage a simulated building with a click</li>
+        <li>Animated building and a phone view by QR code</li>
+        <li>Full project report and overview</li></ul></div></li>
+      <li><div class="when">30 Nov</div><div class="pin p4"></div><div><div class="tag t4">Real hardware</div><h3>The physical model</h3><p>Build sheet for a 3-storey plywood and aluminium model, wiring and the prototype firmware.</p></div></li>
+      <li><div class="when">4 Dec</div><div class="pin p4"></div><div><div class="tag t4">Real hardware</div><h3>Boards before sensors</h3><p>A mode where real boards replay simulated vibration, to test the radio and decisions while waiting for the accelerometers.</p></div></li>
+      <li><div class="when">12 Dec</div><div class="pin p4"></div><div><div class="tag t4">Real hardware</div><h3>First real detection</h3><p>A two-board version (master plus one sensor). On the desk: quiet when still, <b>local event</b> while tapping, quiet again after.</p></div></li>
+      <li><div class="when">15 Dec</div><div class="pin p4"></div><div><div class="tag t4">Real hardware</div><h3>TinyML on the ESP32, and the Hardware dashboard</h3><ul>
+        <li>The autoencoder runs through TensorFlow Lite Micro on the board: about 0.27 ms per window, about 1 KB of memory</li>
+        <li>Hardware dashboard: live boards, building view, events, one double-click to open</li>
+        <li>Setup guide and these pages</li></ul></div></li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>How we kept it honest</h2>
+    <div class="grid2">
+      <div class="tile"><h3>Separate data for each choice</h3><p>Models were trained on one set of simulated buildings, tuned on a second, and scored once on a third that nobody had seen.</p></div>
+      <div class="tile"><h3>Same answers everywhere</h3><p>The Python and the chip code were compared number by number: the tree, the neural network and the master's rules all matched exactly.</p></div>
+      <div class="tile"><h3>Tests for everything</h3><p>Over 250 automated tests across the firmware, the network, the cloud layer and the dashboards.</p></div>
+      <div class="tile"><h3>Misses written down</h3><p>False alarms are above our 1 per hour target, and the DAMAGE alarm only sees large damage low in the building. We say so.</p></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Team</h2>
+    <div class="team">
+      <div><b>Noel Lalichan</b><span>2548537</span></div>
+      <div><b>Rakshitha Manoj</b><span>2548542</span></div>
+      <div><b>Mathi Ashish Joyson</b><span>2548533</span></div>
+      <div><b>Dr Somnath Sinha</b><span>Guide</span></div>
+    </div>
+  </section>
+
+  <nav class="next">
+    <a href="architecture.html"><small>&larr; Previous</small>Architecture</a>
+    <a class="r" href="setup.html"><small>Next &rarr;</small>Set up the boards</a>
+  </nav>
+</main>
+</body>
+</html>
