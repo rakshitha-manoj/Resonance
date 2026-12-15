@@ -7,15 +7,17 @@
 - **Vibration**: each sensor's level on a meter with the noise gate marked, its level compared with its learned normal level, the TinyML autoencoder score, the natural frequency f1, and the decision tree's class.
 - **Decisions**: a banner with the master's decision (Calibrating, All quiet, Vibration detected at sensor N, Building-wide vibration, DAMAGE INDICATED). A red ring marks each sensor taking part in an event.
 - **Network picture**: animated lines between the master and the sensors, with a dot travelling to the master for each report it receives.
+- **Building view**: the model building floor by floor (3 storeys on the prototype, 10 for simulator logs). Each floor sways in proportion to its vibration level and turns green / amber / red. Floors with a sensor show its live level and a pulsing ring during an event; floors without a sensor are **estimated** from the ground and the nearest sensors and drawn hatched.
 - **Chart**: the last 2.8 minutes of vibration level per sensor (log scale) against the noise gate.
 - **Event list**: sensors dropping out and coming back, events starting and ending, calibration finishing, master restarts, DAMAGE.
 
 ## Use it with the boards
 
-1. Flash and power the boards as in the setup guide (master on USB to the laptop).
+1. Flash and power the boards as in [docs/first_time_setup.md](../../docs/first_time_setup.md) (master on USB to the laptop).
+   Or just double-click **`Hardware dashboard.bat`** in the project folder: it opens this page in Chrome or Edge.
 2. Close the PlatformIO or Arduino serial monitor: only one program can open the COM port.
 3. Open `dashboard/status/status.html` in **Google Chrome or Microsoft Edge**. Double-clicking the file works.
-4. Click **Connect master (USB)** and pick the master's COM port. Opening the port restarts the master (the ESP32 resets when the port opens), so the page sees its boot lines and calibration from the start. Keep the sensors still for the first 28 s.
+4. Click **Connect master (USB)** and pick the master's COM port. Opening the port usually restarts the master (the ESP32 resets when a program opens its port), so the page sees its boot lines and calibration from the start; if not, press the master's EN button. Keep the sensors still for the first 28 s.
 5. **Save captured log** downloads everything received, for the report or to replay later.
 
 Firefox and Safari cannot open serial ports; they can still use Replay and Demo.
@@ -46,5 +48,6 @@ Link states, from the master's clock: **connected** if the last report is at mos
 - `status_core.js`: parser and state (no DOM; also runs under Node)
 - `status_view.js`: draws the state into the page
 - `status_app.js`: data sources (Web Serial, replay, demo) and buttons
+- `status_building.js`: the floor-by-floor building view
 - `status_demo.js`: the scripted demo
 - `test_status_core.js`: tests on the real captures and edge cases, `node dashboard/status/test_status_core.js`
