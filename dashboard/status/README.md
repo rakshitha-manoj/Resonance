@@ -1,6 +1,6 @@
-# Live network status screen
+# Hardware dashboard
 
-`status.html` shows, on a laptop screen, what the boards are doing right now. On the boards themselves there is only the master's blue LED.
+The Hardware dashboard (`status.html`, opened by double-clicking `Hardware dashboard.bat` in the project folder) is for the real boards. It is separate from the simulation dashboard (`dashboard/index.html`), which is unchanged. It shows, on a laptop screen, what the boards are doing right now. On the boards themselves there is only the master's blue LED.
 
 - **Master**: is its USB output arriving, how long has it been running, which superframe is it on, how many beacons has it sent.
 - **Each sensor node**: is the master hearing it (connected / reports late / not answering / not fitted), when its last report came, and what share of polls it answered.
