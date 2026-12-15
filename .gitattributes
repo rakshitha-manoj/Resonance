@@ -1,1 +1,2 @@
 *.jsonl text eol=lf
+*.bat text eol=crlf
