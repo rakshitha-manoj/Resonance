@@ -2,6 +2,8 @@
 
 The Hardware dashboard (`status.html`, opened by double-clicking `Hardware dashboard.bat` in the project folder) is for the real boards. It is separate from the simulation dashboard (`dashboard/index.html`), which is unchanged. It shows, on a laptop screen, what the boards are doing right now. On the boards themselves there is only the master's blue LED.
 
+The **Setup guide** button at the top opens the first-time setup steps right on the page: parts and which firmware to flash, software, MPU6050 wiring, master LEDs, flashing, start-up and troubleshooting. It opens by itself on the first visit; after you close it, it stays closed. The longer version is [docs/first_time_setup.md](../../docs/first_time_setup.md).
+
 - **Master**: is its USB output arriving, how long has it been running, which superframe is it on, how many beacons has it sent.
 - **Each sensor node**: is the master hearing it (connected / reports late / not answering / not fitted), when its last report came, and what share of polls it answered.
 - **Vibration**: each sensor's level on a meter with the noise gate marked, its level compared with its learned normal level, the TinyML autoencoder score, the natural frequency f1, and the decision tree's class.
