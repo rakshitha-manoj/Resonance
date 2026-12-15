@@ -2,8 +2,6 @@
 
 A single page, `index.html`: inline CSS and JS, no build step, works offline. Nothing leaves your computer unless you click "MQTT live: connect" (the only source that talks to a network). The one vendored library, `vendor/mqtt.min.js` (MQTT.js 5.10.4, MIT, see `vendor/README.md`), is used only by that source; without it the rest of the page is unchanged.
 
-For a live view of the boards themselves (is each sensor connected to the master, is it shaking, what did the master decide), open `status/status.html` instead: see [status/README.md](status/README.md). The "Network status" button at the top of this page opens it.
-
 ## Open it
 
 Double-click `dashboard/index.html`, or drag it into Chrome or Edge (works from `file://`). Light and dark mode follow the system; the Theme button overrides. Other browsers can use Replay, Simulated log and Demo, but not Live.
