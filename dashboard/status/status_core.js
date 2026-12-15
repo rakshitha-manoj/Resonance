@@ -46,6 +46,8 @@
             ae: null, f1: null, drop: null,
             ratio: null,           // r1 / r2 from the fusion sample line (std / commissioned baseline)
             commissionN: null,
+            base: null,            // learned normal vibration level (counts), from base1 / base2 in begin / change / status lines
+            ageSf: null,           // superframes since the last report, from the sample line (used when no R lines arrive)
             detecting: false,      // this sensor is part of the current LOCAL / BUILDING event
             history: []            // {dev, std, ae, ratio}
         };
@@ -176,6 +178,8 @@
                 var s = st.slaves[id];
                 s.ratio = o["r" + id] === undefined ? s.ratio : o["r" + id];
                 if (Array.isArray(o.commission_n)) s.commissionN = o.commission_n[id - 1];
+                if (Array.isArray(o.age)) s.ageSf = o.age[id - 1];
+                if (typeof o["base" + id] === "number" && o["base" + id] > 0) s.base = o["base" + id];
                 if (Array.isArray(o.alive) && o.alive[id - 1] !== undefined && o.alive[id - 1] !== null)
                     setAlive(st, id, !!o.alive[id - 1], wall, null);
                 s.detecting = f.cls === "BUILDING" ? !!(o.alive ? o.alive[id - 1] : true) : (f.cls === "LOCAL" && f.slave === id);
@@ -269,7 +273,11 @@
         var s = st.slaves[id];
         if (!s.used) return "unused";
         if (s.alive === false) return "dead";
-        if (s.lastReportDev === null) return s.alive === true ? "ok" : "waiting";
+        if (s.lastReportDev === null) {
+            // no R lines (a JSONL log or MQTT): judge by the sample line's age of the last report
+            if (typeof s.ageSf === "number") return s.ageSf <= 2 ? "ok" : s.ageSf <= 5 ? "late" : "dead";
+            return s.alive === true ? "ok" : "waiting";
+        }
         var age = st.devNow - s.lastReportDev;
         if (age <= LINK_OK_MS) return "ok";
         if (age <= LINK_LATE_MS) return "late";
@@ -300,11 +308,20 @@
         return { level: "info", title: "Master connected", detail: "Waiting for the first decision" };
     }
 
+    /* A sensor's current vibration level in counts: from its last R line while that is fresh, otherwise ratio x learned
+       normal level from the JSON lines (the same quantity: the ratio is the level divided by the normal level). */
+    function vibLevel(st, id) {
+        var s = st.slaves[id];
+        if (s.std !== null && s.lastReportDev !== null && st.devNow - s.lastReportDev <= LINK_LATE_MS) return s.std;
+        if (s.ratio !== null && s.ratio !== undefined && s.base) return s.ratio * s.base;
+        return null;
+    }
+
     function gate(st) { return typeof st.meta.gate === "number" ? st.meta.gate : DEFAULT_GATE; }
 
     return {
         createState: createState, feedLine: feedLine, createSplitter: createSplitter,
-        masterLink: masterLink, slaveLink: slaveLink, deliveryPct: deliveryPct, headline: headline, gate: gate,
+        masterLink: masterLink, slaveLink: slaveLink, deliveryPct: deliveryPct, headline: headline, gate: gate, vibLevel: vibLevel,
         CLASS_NAMES: CLASS_NAMES, SUPERFRAME_MS: SUPERFRAME_MS, LINK_OK_MS: LINK_OK_MS, LINK_LATE_MS: LINK_LATE_MS
     };
 });

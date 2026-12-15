@@ -167,5 +167,25 @@ function load(name) {
     check("building: one-sensor build, floor 3 sensor 'not fitted' and floors above floor 1 estimated", f3[2].link === "unused" && !f3[2].measured && !f3[1].measured && f3[0].measured, f3);
 })();
 
+/* --- JSON-only logs (replay / MQTT): the dashboard's simulated damage demo has no R lines --- */
+(function () {
+    var B = require("./status_building.js");
+    var lines = fs.readFileSync(path.join(__dirname, "..", "demo_events_sim.jsonl"), "utf8").split("\n");
+    var st = RS.createState(), w = 0, sawLocal = null;
+    for (var i = 0; i < lines.length; i++) {
+        RS.feedLine(st, lines[i], w += 10);
+        if (!sawLocal && st.fusion.cls === "LOCAL") {
+            var f = B.floors(st), sid = st.fusion.slave, fl = st.meta.floors[sid - 1];
+            sawLocal = { slave: sid, floor: fl, level: f[fl - 1].level, measured: f[fl - 1].measured, link: RS.slaveLink(st, sid), v: RS.vibLevel(st, sid), base: st.slaves[sid].base };
+        }
+    }
+    check("jsonl: no R lines in this log", st.slaves[1].reports === 0 && st.slaves[2].reports === 0);
+    check("jsonl: 10 storeys (simulator log)", B.storeys(st) === 10);
+    check("jsonl: links judged from the report age", RS.slaveLink(st, 1) === "ok" && RS.slaveLink(st, 2) === "ok", [RS.slaveLink(st, 1), RS.slaveLink(st, 2)]);
+    check("jsonl: LOCAL event reached", sawLocal !== null);
+    check("jsonl: the shaking floor is measured from ratio x normal level", sawLocal && sawLocal.measured && sawLocal.base > 0 && sawLocal.v > RS.gate(st) && sawLocal.level > 0, sawLocal);
+    check("jsonl: DAMAGE at the end of the demo", st.damage.active === true);
+})();
+
 console.log(count + " checks, " + failures + " failures");
 process.exit(failures ? 1 : 0);

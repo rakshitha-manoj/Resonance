@@ -36,7 +36,9 @@
             var s = st.slaves[id], link = RS.slaveLink(st, id), f = out[k];
             f.sensor = id; f.link = link; f.detecting = s.detecting;
             if (link === "ok" || link === "late") {
-                f.level = intensity(s.std, gate); f.std = s.std; f.measured = true;
+                var v = RS.vibLevel(st, id);
+                f.level = intensity(v, gate); f.std = v; f.measured = v !== null;
+                if (!f.measured) return;
                 known.push({ floor: k, level: f.level });
             }
         });
@@ -125,7 +127,7 @@
                 if (f.detecting) fl += '<circle class="b-ring" cx="' + cx.toFixed(1) + '" cy="' + (yy - 14) + '" r="13"/>';
             }
             var txt = "Floor " + i + (f.sensor ? " · S" + f.sensor : "");
-            var val = f.sensor ? (f.measured ? Math.round(f.std) : f.link === "unused" ? "not fitted" : "no data")
+            var val = f.sensor ? (f.measured ? Math.round(f.std) : f.link === "unused" ? "not fitted" : f.link === "waiting" ? "waiting" : "no data")
                 : (f.level === null || f.level === undefined ? "--" : "est.");
             lab += '<text class="b-lab" x="12" y="' + (yy + 4) + '">' + txt + '</text>' +
                 '<text class="b-val" x="' + (W - 10) + '" y="' + (yy + 4) + '">' + val + '</text>';
