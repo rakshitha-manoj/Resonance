@@ -142,5 +142,30 @@ function load(name) {
     check("demo: labelled as demo data", st.meta.source === "demo");
 })();
 
+/* --- building view: floor levels (measured where a sensor is, estimated elsewhere) --- */
+(function () {
+    var B = require("./status_building.js");
+    var st = RS.createState(), w = 0;
+    function feed(l) { RS.feedLine(st, l, w += 10); }
+    check("building: 3 storeys on the prototype by default", B.storeys(st) === 3);
+    check("building: no data -> every floor unknown", B.floors(st).every(function (f) { return f.level === null; }));
+    feed('{"type":"meta","schema":3,"source":"master","T":3,"T_ae":6,"gate":92.12,"floors":[1,3],"commission_windows":20}');
+    feed("R,1000,1,0,0,1,1,4,3000.0,5.0,7.0,900.0,7.0,30.0,nan,nan");
+    feed("R,1003,2,0,0,0,0,5,50.0,0.1,20.0,15.0,20.0,1.0,nan,nan");
+    var f = B.floors(st);
+    check("building: floor 1 measured from sensor 1", f[0].measured && f[0].sensor === 1 && f[0].level > 0.5, f[0]);
+    check("building: floor 3 measured from sensor 2, below the gate -> 0", f[2].measured && f[2].sensor === 2 && f[2].level === 0, f[2]);
+    check("building: floor 2 estimated between them, not measured", !f[1].measured && Math.abs(f[1].level - f[0].level / 2) < 1e-9, f[1]);
+    check("building: intensity 0 at the gate, 1 at 5000", B.intensity(92.12, 92.12) === 0 && B.intensity(5000, 92.12) === 1);
+    var st2 = RS.createState();
+    RS.feedLine(st2, '{"type":"meta","schema":3,"source":"netsim","floors":[5,10]}', 1);
+    check("building: 10 storeys for the simulator log", B.storeys(st2) === 10);
+    var st3 = RS.createState();
+    RS.feedLine(st3, "SINGLE_SENSOR: only slave 1 is used", 1);
+    RS.feedLine(st3, "R,1000,1,0,0,0,0,5,2000.0,0.1,20.0,15.0,20.0,1.0,nan,nan", 2);
+    var f3 = B.floors(st3);
+    check("building: one-sensor build, floor 3 sensor 'not fitted' and floors above floor 1 estimated", f3[2].link === "unused" && !f3[2].measured && !f3[1].measured && f3[0].measured, f3);
+})();
+
 console.log(count + " checks, " + failures + " failures");
 process.exit(failures ? 1 : 0);
