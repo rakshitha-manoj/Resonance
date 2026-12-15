@@ -90,6 +90,24 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 #console { font: 12px/1.4 ui-monospace, Consolas, monospace; max-height: 220px; overflow: auto; white-space: pre; margin: 8px 0 0; color: var(--muted); }
 #note { font-size: 13px; color: var(--muted); }
 .hidden { display: none !important; }
+.row3 { display: grid; grid-template-columns: 1.15fr .85fr; gap: 16px; }
+@media (max-width: 1000px) { .row3 { grid-template-columns: 1fr; } }
+#building { width: 100%; max-height: 360px; display: block; color: var(--muted); }
+#building .b-ground { fill: var(--muted); opacity: .5; }
+#building .b-col { fill: none; stroke: var(--muted); stroke-width: 4; stroke-linejoin: round; }
+#building .b-slab { stroke: none; }
+#building .b-calm { fill: var(--ok); } #building .b-warm { fill: var(--warn); } #building .b-hot { fill: var(--alert); }
+#building .b-unknown { fill: var(--unused); }
+#building .b-est { opacity: .55; }
+#building .b-damage { stroke: var(--bad); stroke-width: 3; stroke-dasharray: 4 3; }
+#building .b-sensor { fill: var(--navy); stroke: var(--panel); stroke-width: 2; }
+#building .b-sensor-hot { fill: var(--alert); } #building .b-sensor-off { fill: var(--unused); }
+#building .b-ring { fill: none; stroke: var(--alert); stroke-width: 2.5; animation: bpulse 1s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes bpulse { 0% { opacity: .9; transform: scale(.7); } 100% { opacity: 0; transform: scale(1.5); } }
+#building .b-lab { fill: var(--ink); font-size: 12px; font-weight: 600; }
+#building .b-val { fill: var(--muted); font-size: 12px; text-anchor: end; font-variant-numeric: tabular-nums; }
+.blegend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.blegend i { display: inline-block; width: 14px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
 </style>
 </head>
 <body>
@@ -126,8 +144,9 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
       <div id="note">Lines move while reports arrive. Green: the master hears the sensor every 1.4 s. Amber: reports are late. Red: the sensor stopped answering. A red ring around a sensor: it is detecting vibration.</div>
     </section>
     <section class="panel">
-      <h2>Events</h2>
-      <ul id="events"><li class="ev-info"><time>--</time><i class="dot"></i><span>Nothing yet</span></li></ul>
+      <h2>Building: shaking floor by floor</h2>
+      <svg id="building" role="img" aria-label="Model building, each floor moving with its measured vibration"></svg>
+      <div class="blegend"><span><i style="background:var(--ok)"></i>quiet</span><span><i style="background:var(--warn)"></i>shaking</span><span><i style="background:var(--alert)"></i>strong / event</span><span><i style="background:var(--unused)"></i>no data</span><span>hatched = estimated (no sensor on that floor)</span></div>
     </section>
   </div>
 
@@ -148,17 +167,24 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
     <section class="panel card" id="card2"></section>
   </div>
 
-  <section class="panel">
-    <h2>Vibration level (standard deviation of the vertical acceleration, raw counts, log scale)</h2>
-    <canvas id="chart"></canvas>
-    <div class="legend"><span><i style="background:#0c5394"></i>Sensor 1</span><span><i style="background:#d08a00"></i>Sensor 2</span><span><i style="background:#888"></i>Noise gate</span></div>
-  </section>
+  <div class="row3">
+    <section class="panel">
+      <h2>Vibration level (standard deviation of the vertical acceleration, raw counts, log scale)</h2>
+      <canvas id="chart"></canvas>
+      <div class="legend"><span><i style="background:#0c5394"></i>Sensor 1</span><span><i style="background:#d08a00"></i>Sensor 2</span><span><i style="background:#888"></i>Noise gate</span></div>
+    </section>
+    <section class="panel">
+      <h2>Events</h2>
+      <ul id="events"><li class="ev-info"><time>--</time><i class="dot"></i><span>Nothing yet</span></li></ul>
+    </section>
+  </div>
 
   <section class="panel">
     <details><summary>Raw serial output (last 200 lines)</summary><pre id="console"></pre></details>
   </section>
 </main>
 <script src="status_core.js"></script>
+<script src="status_building.js"></script>
 <script src="status_view.js"></script>
 <script src="status_demo.js"></script>
 <script src="status_app.js"></script>

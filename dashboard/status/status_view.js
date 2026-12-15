@@ -141,9 +141,11 @@
             }).join("");
         }
         drawChart(st);
+        if (window.ResonanceBuilding) window.ResonanceBuilding.update(st);
     }
 
     function resetView() { lastReports = { 1: 0, 2: 0 }; }
 
+    if (window.ResonanceBuilding) window.ResonanceBuilding.attach($("building"));
     window.ResonanceView = { render: render, reset: resetView };
 })();
