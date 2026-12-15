@@ -1,5 +1,6 @@
 /* Python bridge for the autoencoder path (see models/training/ae_bridge.py): the node's own C, compiled as a
    shared library. gcc -O2 -ffp-contract=off -shared -I../include ae_lib.c */
+#include <stddef.h>
 #include "ae.h"
 
 #ifdef _WIN32
