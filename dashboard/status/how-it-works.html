@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resonance: how it works</title>
+<link rel="stylesheet" href="guide.css">
+<style>
+.flow { position: relative; margin: 8px 0 0; padding: 0; list-style: none; }
+.flow::before { content: ""; position: absolute; left: 23px; top: 10px; bottom: 10px; width: 2px; background: var(--line); }
+.flow > li { position: relative; display: grid; grid-template-columns: 48px 1fr; gap: 18px; margin: 0 0 26px; }
+.flow > li:last-child { margin-bottom: 0; }
+.flow .dot { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 18px; color: #fff; z-index: 1; }
+.flow .where { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.flow h3 { margin: 2px 0 4px; font-size: 20px; }
+.flow p { margin: 0; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chips span { background: var(--soft); border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+.chips b { font-weight: 700; }
+.s1 { background: var(--c1); } .s2 { background: var(--c4); } .s3 { background: var(--c2); } .s4 { background: var(--c3); }
+.states { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.states div { border-radius: 12px; padding: 14px; font-size: 14px; border: 1px solid var(--line); }
+.states b { display: block; font-size: 15px; margin-bottom: 2px; }
+.states i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.ae { width: 100%; height: auto; display: block; margin-top: 8px; }
+@media (max-width: 760px) { .states { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar"><div class="in">
+  <a class="brand" href="how-it-works.html">Resonance <span>· guides</span></a>
+  <a class="tab" href="how-it-works.html" aria-current="page">How it works</a>
+  <a class="tab" href="architecture.html">Architecture</a>
+  <a class="tab" href="journey.html">How we built it</a>
+  <a class="tab" href="setup.html">Setup</a>
+  <a class="dash" href="status.html">Hardware dashboard</a>
+</div></header>
+
+<main class="page">
+  <div class="hero">
+    <div class="kicker">How it works</div>
+    <h1>From a shake to an alarm</h1>
+    <p>Every 1.4 seconds, each sensor turns raw vibration into a few numbers, a tiny neural network judges them, and the master decides what is happening to the building.</p>
+  </div>
+
+  <section class="card">
+    <h2>The pipeline</h2>
+    <p class="lead">Steps 1 to 5 run on each sensor board. Steps 6 to 8 run on the master.</p>
+    <ol class="flow">
+      <li><div class="dot s1">1</div><div><div class="where">Sensor board</div><h3>Feel the vibration</h3>
+        <p>The accelerometer is read exactly 100 times a second. 128 readings make one window of 1.28 seconds. A built-in filter removes noise above about 44 Hz.</p>
+        <div class="chips"><span><b>100</b> Hz</span><span><b>128</b> samples</span><span><b>1.28</b> s window</span></div></div></li>
+      <li><div class="dot s1">2</div><div><div class="where">Sensor board</div><h3>Describe it in numbers</h3>
+        <p>How strong is it (standard deviation)? How spiky (kurtosis)? Which frequency dominates? A spectrum is split into 16 bands, and a fine zoom from 3 to 12 Hz finds the building's own rhythm.</p>
+        <div class="chips"><span>strength</span><span>spikiness</span><span>main frequency</span><span><b>16</b> frequency bands</span></div></div></li>
+      <li><div class="dot s2">3</div><div><div class="where">Sensor board · TinyML</div><h3>Ask the tiny neural network</h3>
+        <p>An autoencoder learned what <b>healthy</b> vibration looks like, and only that. It squeezes 20 numbers down to 2 and rebuilds them. Normal vibration rebuilds well; anything unusual rebuilds badly, and that error becomes the anomaly score.</p>
+        <svg class="ae" viewBox="0 0 600 120" role="img" aria-label="Autoencoder layers 20, 12, 2, 12, 20">
+          <g fill="var(--c4)" opacity=".85">
+            <rect x="40" y="10" width="44" height="100" rx="8"/><rect x="160" y="30" width="44" height="60" rx="8"/><rect x="278" y="50" width="44" height="20" rx="6"/><rect x="396" y="30" width="44" height="60" rx="8"/><rect x="516" y="10" width="44" height="100" rx="8"/>
+          </g>
+          <g fill="none" stroke="var(--line)" stroke-width="2"><path d="M84 60 H160"/><path d="M204 60 H278"/><path d="M322 60 H396"/><path d="M440 60 H516"/></g>
+          <g fill="var(--ink)" font-size="14" font-weight="700" text-anchor="middle"><text x="62" y="65" fill="#fff">20</text><text x="182" y="65" fill="#fff">12</text><text x="300" y="44">2</text><text x="418" y="65" fill="#fff">12</text><text x="538" y="65" fill="#fff">20</text></g>
+        </svg>
+        <div class="chips"><span><b>574</b> parameters</span><span><b>942</b> bytes</span><span>8-bit integers</span><span>about <b>0.27</b> ms on the ESP32</span></div></div></li>
+      <li><div class="dot s2">4</div><div><div class="where">Sensor board</div><h3>Track the natural frequency</h3>
+        <p>Every building sways at its own natural frequency, f1. Damage makes a structure softer, and f1 falls. Each sensor learns its f1 in the first couple of minutes, then reports how far it has dropped.</p></div></li>
+      <li><div class="dot s2">5</div><div><div class="where">Sensor board &rarr; radio</div><h3>Send a 56-byte summary</h3>
+        <p>When the master asks, the sensor answers with its numbers: strength, anomaly ratio, f1 and its drop. No raw data leaves the board.</p></div></li>
+      <li><div class="dot s3">6</div><div><div class="where">Master</div><h3>Compare with normal</h3>
+        <p>For its first 20 cycles (about 28 s), the master learns each sensor's normal vibration level. After that, a sensor is "shaking" if its vibration is <b>3&times;</b> its normal level, or the neural network's score is <b>6&times;</b> normal (above a noise floor). Two of the last three windows must agree, so a single blip is ignored.</p>
+        <div class="chips"><span>strength <b>&ge; 3&times;</b> normal</span><span>OR anomaly <b>&ge; 6&times;</b> normal</span><span>2 of 3 windows</span></div></div></li>
+      <li><div class="dot s3">7</div><div><div class="where">Master</div><h3>Decide what is happening</h3>
+        <p>One floor shaking is a <b>local</b> event, both floors is <b>building-wide</b>. If the natural frequency stays at least <b>2 %</b> lower for <b>45 seconds</b>, the master raises <b>DAMAGE</b>.</p></div></li>
+      <li><div class="dot s4">8</div><div><div class="where">Master &rarr; you</div><h3>Tell people</h3>
+        <p>The decision goes out as a line of text over USB to the Hardware dashboard, over MQTT to the cloud dashboard and phone, and to the master's lights and buzzer.</p></div></li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>What the master can say</h2>
+    <div class="states">
+      <div><b><i style="background:var(--muted)"></i>Calibrating</b>Learning normal, about 28 s after start.</div>
+      <div><b><i style="background:var(--ok)"></i>All quiet</b>Normal background vibration.</div>
+      <div><b><i style="background:var(--c2)"></i>Local event</b>One floor reacts: a knock, a tap, a door.</div>
+      <div><b><i style="background:var(--bad)"></i>Building-wide</b>Both floors react: real shaking.</div>
+    </div>
+    <p class="note">Plus <b>DAMAGE</b> when the natural frequency stays lower, and <b>not answering</b> for a sensor that goes silent for about 4 seconds.</p>
+  </section>
+
+  <section class="card">
+    <h2>Why two detectors together</h2>
+    <div class="grid2">
+      <div class="tile"><h3>Strength check</h3><p>Simple and reliable for strong, building-wide shaking. Misses changes in the <i>kind</i> of vibration.</p></div>
+      <div class="tile"><h3>Neural network</h3><p>Notices odd patterns (single impacts, frequency changes) without ever seeing a fault example.</p></div>
+    </div>
+    <div class="grid3" style="margin-top:14px">
+      <div class="tile"><div class="stat">0.734<small>events caught with both (simulation)</small></div></div>
+      <div class="tile"><div class="stat">0.622<small>with the strength check alone</small></div></div>
+      <div class="tile"><div class="stat">1.64 / h<small>false alarms: above our 1 / h target</small></div></div>
+    </div>
+    <p class="note">Numbers come from a pre-registered test on 240 simulated buildings that nobody looked at beforehand. The DAMAGE alarm catches large damage (20 to 30 % stiffness loss) in the lower storeys, not the top ones.</p>
+  </section>
+
+  <nav class="next">
+    <a href="setup.html"><small>&larr; Set up the boards</small>Setup</a>
+    <a class="r" href="architecture.html"><small>Next &rarr;</small>Architecture</a>
+  </nav>
+</main>
+</body>
+</html>
