@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resonance: architecture</title>
+<link rel="stylesheet" href="guide.css">
+<style>
+.fig .box { fill: var(--panel); stroke: var(--line); stroke-width: 2; }
+.fig .boxs { fill: var(--soft); stroke: none; }
+.fig .t { fill: var(--ink); font-size: 15px; font-weight: 700; text-anchor: middle; }
+.fig .s { fill: var(--muted); font-size: 12px; text-anchor: middle; }
+.fig .lab { fill: var(--muted); font-size: 12px; font-weight: 600; }
+.fig .zone { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.fig .zl { fill: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.fig .radio { stroke: var(--c1); stroke-width: 3; fill: none; stroke-dasharray: 8 6; }
+.fig .usb { stroke: var(--c3); stroke-width: 3; fill: none; }
+.fig .net { stroke: var(--c4); stroke-width: 3; fill: none; stroke-dasharray: 2 6; stroke-linecap: round; }
+.fig .ar { fill: var(--muted); }
+.tl .seg { rx: 6; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--muted); margin-top: 12px; }
+.legend i { display: inline-block; width: 22px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 6px; }
+</style>
+</head>
+<body>
+<header class="topbar"><div class="in">
+  <a class="brand" href="how-it-works.html">Resonance <span>· guides</span></a>
+  <a class="tab" href="how-it-works.html">How it works</a>
+  <a class="tab" href="architecture.html" aria-current="page">Architecture</a>
+  <a class="tab" href="journey.html">How we built it</a>
+  <a class="tab" href="setup.html">Setup</a>
+  <a class="dash" href="status.html">Hardware dashboard</a>
+</div></header>
+
+<main class="page">
+  <div class="hero">
+    <div class="kicker">Architecture</div>
+    <h1>Three boards, one radio network, two screens</h1>
+    <p>Sensor boards on the floors think for themselves. A master board collects what they say, decides, and tells the laptop and the cloud.</p>
+  </div>
+
+  <section class="card">
+    <h2>The whole system</h2>
+    <p class="lead">Data flows upward: from the floors, to the master, to the people watching.</p>
+    <svg class="fig" viewBox="0 0 860 420" role="img" aria-label="Two sensor boards send reports by ESP-NOW radio to the master. The master sends to the laptop over USB and to the cloud over Wi-Fi and MQTT.">
+      <rect class="zone" x="10" y="272" width="440" height="140" rx="14"/><text class="zl" x="26" y="294">The building</text>
+      <rect class="zone" x="470" y="10" width="380" height="400" rx="14"/><text class="zl" x="486" y="34">People watching</text>
+
+      <rect class="box" x="30" y="300" width="190" height="88" rx="12"/><text class="t" x="125" y="330">Sensor 1</text><text class="s" x="125" y="350">ESP32 + MPU6050</text><text class="s" x="125" y="368">floor 1</text>
+      <rect class="box" x="240" y="300" width="190" height="88" rx="12"/><text class="t" x="335" y="330">Sensor 2</text><text class="s" x="335" y="350">ESP32 + MPU6050</text><text class="s" x="335" y="368">floor 3 (optional)</text>
+
+      <rect class="box" x="130" y="90" width="200" height="96" rx="12"/><text class="t" x="230" y="124">Master</text><text class="s" x="230" y="144">ESP32, no sensor</text><text class="s" x="230" y="162">clock · decisions · alarms</text>
+
+      <path class="radio" d="M125 300 C 125 240, 200 230, 210 186"/>
+      <path class="radio" d="M335 300 C 335 240, 260 230, 250 186"/>
+      <text class="lab" x="40" y="236">ESP-NOW radio</text>
+      <text class="lab" x="300" y="236">56-byte report / 1.4 s</text>
+
+      <rect class="box" x="520" y="60" width="300" height="72" rx="12"/><text class="t" x="670" y="92">Laptop: Hardware dashboard</text><text class="s" x="670" y="112">live view, building, events</text>
+      <path class="usb" d="M330 120 L 520 96"/><text class="lab" x="400" y="98">USB cable</text>
+
+      <rect class="box" x="520" y="190" width="300" height="60" rx="12"/><text class="t" x="670" y="226">MQTT broker (cloud)</text>
+      <path class="net" d="M330 160 C 420 170, 440 220, 520 220"/><text class="lab" x="352" y="152">Wi-Fi · MQTT</text>
+
+      <rect class="boxs" x="520" y="290" width="92" height="66" rx="10"/><text class="t" x="566" y="320" style="font-size:13px">Web</text><text class="s" x="566" y="338">dashboard</text>
+      <rect class="boxs" x="624" y="290" width="92" height="66" rx="10"/><text class="t" x="670" y="320" style="font-size:13px">Phone</text><text class="s" x="670" y="338">view</text>
+      <rect class="boxs" x="728" y="290" width="92" height="66" rx="10"/><text class="t" x="774" y="320" style="font-size:13px">Alerts</text><text class="s" x="774" y="338">monitor</text>
+      <path class="net" d="M670 250 L670 290"/><path class="net" d="M600 250 L566 290"/><path class="net" d="M740 250 L774 290"/>
+
+      <circle cx="168" cy="72" r="5" fill="var(--c2)"/><circle cx="184" cy="72" r="5" fill="var(--bad)"/><text class="lab" x="196" y="76">lights + buzzer</text>
+    </svg>
+    <div class="legend"><span><i style="border-color:var(--c1);border-top-style:dashed"></i>radio between boards (no router needed)</span><span><i style="border-color:var(--c3)"></i>USB to the laptop</span><span><i style="border-color:var(--c4);border-top-style:dotted"></i>internet (optional)</span></div>
+  </section>
+
+  <section class="card">
+    <h2>What each part does</h2>
+    <p class="lead">The heavy work happens on the sensor boards, so only small summaries travel.</p>
+    <div class="grid3">
+      <div class="tile"><h3>Sensor board</h3><ul>
+        <li>Reads the accelerometer 100 times a second</li>
+        <li>Analyses each 1.28 s window on the chip</li>
+        <li>Runs the TinyML anomaly model</li>
+        <li>Tracks the natural frequency</li>
+        <li>Answers the master with a 56-byte report</li></ul></div>
+      <div class="tile"><h3>Master board</h3><ul>
+        <li>Keeps the shared 1.4 s clock</li>
+        <li>Asks each sensor for its report</li>
+        <li>Decides: quiet, local or building-wide</li>
+        <li>Raises the DAMAGE alarm</li>
+        <li>Drives the lights and buzzer</li></ul></div>
+      <div class="tile"><h3>Laptop and cloud</h3><ul>
+        <li>Hardware dashboard over USB</li>
+        <li>Cloud dashboard and phone view over MQTT</li>
+        <li>Alerts and notifications</li>
+        <li>Saved logs to replay later</li></ul></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>One heartbeat: the 1.4-second cycle</h2>
+    <p class="lead">Every 1.4 seconds the whole network repeats the same rhythm, so the boards never talk over each other.</p>
+    <svg class="fig tl" viewBox="0 0 860 170" role="img" aria-label="Beacon at 0 s, sensors sample until 1.28 s, master polls at 1.32 s, cycle ends at 1.4 s">
+      <line x1="30" y1="100" x2="830" y2="100" stroke="var(--line)" stroke-width="2"/>
+      <rect x="30" y="70" width="14" height="60" rx="4" fill="var(--c1)"/>
+      <rect x="44" y="80" width="687" height="40" rx="8" fill="var(--soft)"/>
+      <text x="388" y="105" text-anchor="middle" fill="var(--ink)" font-size="14" font-weight="600">Sensors record 128 samples and analyse them</text>
+      <rect x="754" y="74" width="30" height="52" rx="6" fill="var(--c2)"/>
+      <rect x="788" y="74" width="30" height="52" rx="6" fill="var(--c2)" opacity=".7"/>
+      <text x="37" y="150" text-anchor="middle" fill="var(--muted)" font-size="12">0 s</text>
+      <text x="731" y="150" text-anchor="middle" fill="var(--muted)" font-size="12">1.28 s</text>
+      <text x="830" y="150" text-anchor="end" fill="var(--muted)" font-size="12">1.4 s</text>
+      <text x="30" y="50" fill="var(--c1)" font-size="13" font-weight="700">Beacon: "new cycle"</text>
+      <text x="830" y="50" text-anchor="end" fill="var(--c2)" font-size="13" font-weight="700">Master polls sensor 1, then 2</text>
+    </svg>
+    <div class="grid3" style="margin-top:14px">
+      <div class="tile"><div class="stat">1.4 s<small>one cycle ("superframe")</small></div></div>
+      <div class="tile"><div class="stat">56 B<small>per sensor report</small></div></div>
+      <div class="tile"><div class="stat">~4.2 s<small>of silence = sensor marked "not answering"</small></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Why it is built this way</h2>
+    <div class="grid2">
+      <div class="tile"><h3>Thinking on the chip</h3><p>Sending raw vibration all day costs power and bandwidth. Each sensor sends only a summary, and keeps working if the internet goes down.</p></div>
+      <div class="tile"><h3>ESP-NOW radio</h3><p>The boards talk directly, without a Wi-Fi router. Every message has a checksum and the master's boot number, so a restarted master is never confused with the old one.</p></div>
+      <div class="tile"><h3>Two floors, not one</h3><p>Comparing two floors tells a local knock (one floor reacts) from building-wide shaking (both react).</p></div>
+      <div class="tile"><h3>Keeps going</h3><p>If one sensor stops answering, the master carries on with the other and says so.</p></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>The software, layer by layer</h2>
+    <div class="grid2">
+      <div class="tile"><h3>Firmware</h3><p>C++ on the ESP32 (PlatformIO, Arduino). One code base builds the sensor, the master and the self-tests.</p></div>
+      <div class="tile"><h3>TinyML</h3><p>Trained in Python with TensorFlow, shrunk to 8-bit integers, run on the chip (hand-written C, and TensorFlow Lite Micro).</p></div>
+      <div class="tile"><h3>Simulator</h3><p>A Python model of a 10-storey building that shakes, gets damaged, and produces the data the models learned from.</p></div>
+      <div class="tile"><h3>Dashboards</h3><p>Plain web pages: the Hardware dashboard reads the master over USB, the cloud dashboard reads MQTT.</p></div>
+    </div>
+  </section>
+
+  <nav class="next">
+    <a href="how-it-works.html"><small>&larr; Previous</small>How it works</a>
+    <a class="r" href="journey.html"><small>Next &rarr;</small>How we built it</a>
+  </nav>
+</main>
+</body>
+</html>
